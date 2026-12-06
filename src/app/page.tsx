@@ -1,8 +1,9 @@
 import { Configurator } from "@/components/Configurator";
 
 export default function Home() {
+  // Full width: each section sets its own background and content width.
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-10 sm:px-6 lg:py-12">
+    <main className="flex flex-1 flex-col">
       <Configurator />
     </main>
   );

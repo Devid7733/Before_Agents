@@ -8,7 +8,7 @@ Developers starting new projects with AI coding agents often waste time writing 
 - Open-source contributors maintaining or extending the project and agent templates.
 
 ## 3. MVP Scope (Frontend-Only Static App)
-- **Configuration Selector:** Allow users to choose project structure (`Monorepo`, `Frontend`, `Backend`) and target agent mode (`Multi-Agent`, `Claude Code`, `Codex`, `Antigravity`), plus optional notes/defaults.
+- **Configuration Selector:** Allow users to choose project structure (`Monorepo`, `Frontend`, `Backend`) and target agent mode (`Multi-Agent`, `Claude Code`, `Codex`, `Antigravity`), and where the prompt will be pasted (an AI chat, new or already discussing the project, or a coding agent in the repository), plus optional notes/defaults.
 - **Dynamic `GATEKEEPER_PROMPT.md` Generator:** Produce a tailored prompt reflecting pre-selected options, strict anti-guessing rules, `READY` / `NEEDS INPUT` auditing across the 6 `docs/*.md` files, a required **Harness Inventory** in `docs/AGENTS_SETUP.md`, and `START.md` + `docs/` generation.
 - **Harness Inventory (separate files, not one big `.md`):** The generated prompt makes the coding agent analyze the specs and derive the project's **rules, skills, agents (subagents), and hooks**, each cited to its source doc section, then write **one file per item** at the selected agent's native location (e.g., `.claude/rules/`, `.claude/agents/`, `.codex/agents/*.toml`, `.codex/hooks.json`, `.agents/rules/`, `.agents/skills/`, `.agents/agents/`, `.agents/hooks.json`). `AGENTS.md` stays lean and only indexes them. Kinds with no justified items are listed as "Considered, not needed"; nothing is invented to fill a table.
 - **Copy & Single-File `.md` Export:** Provide 1-click clipboard copy (with a manual-copy fallback) and a `GATEKEEPER_PROMPT.md` file download for the generated prompt.
@@ -23,5 +23,6 @@ Developers starting new projects with AI coding agents often waste time writing 
 ## 5. Acceptance Criteria
 - Users can select topology and agent options (plus optional notes), click **Generate prompt**, and see the resulting `GATEKEEPER_PROMPT.md`; **Edit setup** returns to the form with every choice kept.
 - Users can copy `GATEKEEPER_PROMPT.md` or download it as a `.md` file without network/backend calls.
+- Choosing **AI chat** vs. **Coding agent** changes the prompt's wording (text blocks to save vs. files written to disk) and the next steps shown on the prompt view.
 - For every agent mode, `GATEKEEPER_PROMPT.md` shows only that mode's rule/skill/agent/hook paths, requires each inventory item to cite a source doc section, and instructs the coding agent to create each item as its own file.
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build` (static export to `out/`) all succeed cleanly.

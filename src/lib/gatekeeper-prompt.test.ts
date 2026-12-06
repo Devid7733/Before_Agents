@@ -99,3 +99,63 @@ describe("buildGatekeeperPrompt — contract", () => {
     ).toMatchSnapshot();
   });
 });
+
+describe("buildGatekeeperPrompt — paste target", () => {
+  const chatbot = buildGatekeeperPrompt({ pasteTarget: "chatbot" });
+  const codingAgent = buildGatekeeperPrompt({ pasteTarget: "coding-agent" });
+  const rule6 =
+    "6. Until I approve the generated files, do not scaffold the project, install dependencies, run setup commands, or create or edit any file other than the target files above.";
+
+  it("defaults to the chatbot prompt", () => {
+    expect(buildGatekeeperPrompt()).toBe(chatbot);
+    expect(buildGatekeeperPrompt({ pasteTarget: "bogus" })).toBe(chatbot);
+  });
+
+  it("chatbot asks for fenced blocks, starts from earlier discussion, and has no rule 6", () => {
+    expect(chatbot).toContain("each under a heading with its path and inside its own fenced Markdown block");
+    expect(chatbot).toContain("If we have already discussed this project earlier in this conversation");
+    // The target-file list also has a line 6, so check the Rules section only.
+    expect(chatbot.split("## Rules")[1].split("## Audit")[0]).not.toMatch(/^6\. /m);
+    expect(chatbot).not.toContain("Until I approve the generated files");
+    expect(chatbot).not.toContain("Do not execute `START.md`");
+    expect(chatbot).not.toContain("working as a coding agent");
+  });
+
+  it("coding-agent writes files itself, adds rule 6, and does not execute START.md", () => {
+    expect(codingAgent).toContain(rule6);
+    expect(codingAgent).toContain("write `START.md` and the 6 `docs/*.md` files to those paths in the repository");
+    expect(codingAgent).toContain("ask before overwriting it");
+    expect(codingAgent).toContain("Do not execute `START.md` until I ask you to.");
+    expect(codingAgent).toContain(
+      "First read any `README.md`, `START.md`, and `docs/*.md` that already exist in the repository.",
+    );
+    expect(codingAgent).toContain("working as a coding agent inside my repository");
+    expect(codingAgent).not.toContain("fenced Markdown block");
+    expect(codingAgent).not.toContain("If we have already discussed this project earlier in this conversation");
+  });
+
+  it.each(["chatbot", "coding-agent"] as const)("keeps the shared sections for %s", (pasteTarget) => {
+    const prompt = buildGatekeeperPrompt({ pasteTarget, topology: "backend", agentMode: "codex" });
+    expect(prompt).toContain("## Harness Inventory");
+    expect(prompt).toContain("## Audit");
+    expect(prompt).toContain("`READY`");
+    expect(prompt).toContain("`NEEDS INPUT`");
+    expect(prompt).toContain("## Locked Configuration");
+    expect(prompt).toContain("- **Project Topology:** Backend\n");
+    expect(prompt).toContain("- **Target Agent Mode:** OpenAI Codex\n");
+    GATEKEEPER_TARGET_FILES.forEach((file, i) => {
+      expect(prompt).toContain(`${i + 1}. \`${file.path}\``);
+    });
+  });
+
+  it("matches the snapshot for a coding-agent configuration", () => {
+    expect(
+      buildGatekeeperPrompt({
+        topology: "monorepo",
+        agentMode: "multi-agent",
+        pasteTarget: "coding-agent",
+        projectNotes: "Existing Next.js repo; add an admin area.",
+      }),
+    ).toMatchSnapshot();
+  });
+});

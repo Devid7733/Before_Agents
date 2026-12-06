@@ -11,19 +11,32 @@ interface FilePreviewProps {
   status?: ReactNode;
 }
 
-/** Read-only, keyboard-scrollable preview of a generated Markdown file. */
+/**
+ * Read-only, keyboard-scrollable preview of a generated Markdown file, drawn as a dark editor window
+ * (the same in both themes, like the hero's editor scene).
+ */
 export function FilePreview({ filename, content, contentRef, actions, status }: FilePreviewProps) {
   const headingId = useId();
   const lineCount = content.endsWith("\n") ? content.split("\n").length - 1 : content.split("\n").length;
 
   return (
-    <section aria-labelledby={headingId} className="flex h-full min-h-0 flex-col rounded-xl border border-foreground/15">
-      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-foreground/15 px-4 py-2.5">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <h2 id={headingId} className="min-w-0 font-mono text-sm font-medium break-all">
-            {filename}
-          </h2>
-          <span className="shrink-0 text-xs text-foreground/60">{lineCount} lines</span>
+    <section
+      aria-labelledby={headingId}
+      className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-hero-line/16 bg-ed-bg text-ed-text [color-scheme:dark] shadow-[0_30px_70px_-24px_rgb(2_6_23/0.6)]"
+    >
+      <header className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2 border-b border-hero-line/11 bg-ed-chrome py-2.25 pr-2.5 pl-3.5">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span aria-hidden="true" className="hidden gap-2 sm:flex">
+            <i className="size-2.75 rounded-full bg-[#2a3549]" />
+            <i className="size-2.75 rounded-full bg-[#2a3549]" />
+            <i className="size-2.75 rounded-full bg-[#2a3549]" />
+          </span>
+          <div className="flex min-w-0 items-baseline gap-2">
+            <h2 id={headingId} className="min-w-0 font-mono text-[13.5px]/5 font-medium break-all text-ed-strong">
+              {filename}
+            </h2>
+            <span className="shrink-0 text-xs text-ed-muted">{lineCount} lines</span>
+          </div>
         </div>
         {actions ? <div className="flex w-full gap-2 sm:w-auto">{actions}</div> : null}
       </header>
@@ -32,7 +45,8 @@ export function FilePreview({ filename, content, contentRef, actions, status }: 
         ref={contentRef}
         tabIndex={0}
         aria-label={`${filename} preview`}
-        className="min-h-0 flex-1 overflow-auto px-4 py-3 font-mono text-[13px] leading-relaxed whitespace-pre-wrap break-words focus-visible:outline-2 focus-visible:outline-foreground/40"
+        // The section clips overflow, so the focus ring sits inside the edge.
+        className="min-h-0 flex-1 overflow-auto rounded-b-xl px-4 py-3.5 font-mono text-[13px]/[1.65] whitespace-pre-wrap break-words text-ed-text focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-hero-ring sm:px-4.5"
       >
         {content}
       </pre>

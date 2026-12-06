@@ -1,21 +1,162 @@
 @import "tailwindcss";
 
+/* Theme: an explicit data-theme on <html> (set by the toggle, or before paint by the inline script in
+   layout.tsx) wins; without one the page follows prefers-color-scheme. `dark:` uses the same rule. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
+  /* Teal accent: 5.4:1 on white. --on-accent is the text color on an accent fill. */
+  --accent: #0f766e;
+  --on-accent: #ffffff;
+
+  /* Dark hero surface: the same in both themes. Ratios are against --hero-bg. */
+  --hero-bg: #0b1222;
+  --hero-strip: #070b15;
+  --hero-fg: #f4f7fb; /* 17.4:1 */
+  --hero-lede: #b4c0d3; /* 10.3:1 */
+  --hero-ring: #8fb8ff; /* 9.0:1, focus ring on dark */
+  --hero-line: #94b2dc; /* grid and borders, always at low alpha */
+  --grad-a: #2dd4bf; /* headline gradient start: 10.3:1 */
+  --grad-b: #8fb8ff; /* headline gradient end: 9.0:1 */
+  --on-grad: #052522; /* text on teal or the gradient: >= 7.8:1 */
+
+  /* Editor scene and the prompt preview window (dark in both themes). */
+  --ed-bg: #0f1727;
+  --ed-side: #0c1321;
+  --ed-chrome: #0a101d;
+  --ed-raised: #18233a;
+  --ed-text: #c8d3e2; /* 11.6:1 on --ed-bg */
+  --ed-strong: #e6edf7;
+  --ed-muted: #93a2b8; /* 6.9:1 */
+  --ed-dim: #74839a; /* line numbers: 4.6:1 */
+  --ed-h: #5eead4;
+  --ed-code: #f5c97a;
+  --ed-quote: #a9b8cc;
+  --ed-file: #8fb8ff;
+
+  /* Height of the site header (strip + nav). Heroes slide under it so their grid and glow show through. */
+  --site-header-h: 5.5rem;
+}
+
+@media (width >= 40rem) {
+  :root {
+    --site-header-h: 6.25rem;
+  }
+}
+
+/* Dark tokens: the hero and editor surfaces above stay dark in both themes. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --accent: #2dd4bf;
+  --on-accent: #042f2e;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --background: #0a0a0a;
+    --foreground: #ededed;
+    --accent: #2dd4bf;
+    --on-accent: #042f2e;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  /* Opaque tint for selected cards, hover and the status row. */
+  --color-accent-soft: color-mix(in srgb, var(--accent) 9%, var(--background));
+  --color-accent-strong: color-mix(in srgb, var(--accent) 16%, var(--background));
+  /* Amber for "NEEDS INPUT" in the illustrations: 4.9:1 on white, 9.9:1 on #0a0a0a. */
+  --color-warn: light-dark(#92400e, #fbbf24);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --color-hero: var(--hero-bg);
+  --color-hero-strip: var(--hero-strip);
+  --color-hero-fg: var(--hero-fg);
+  --color-hero-lede: var(--hero-lede);
+  --color-hero-ring: var(--hero-ring);
+  --color-hero-line: var(--hero-line);
+  --color-grad-a: var(--grad-a);
+  --color-grad-b: var(--grad-b);
+  --color-on-grad: var(--on-grad);
+
+  --color-ed-bg: var(--ed-bg);
+  --color-ed-side: var(--ed-side);
+  --color-ed-chrome: var(--ed-chrome);
+  --color-ed-raised: var(--ed-raised);
+  --color-ed-text: var(--ed-text);
+  --color-ed-strong: var(--ed-strong);
+  --color-ed-muted: var(--ed-muted);
+  --color-ed-dim: var(--ed-dim);
+  --color-ed-h: var(--ed-h);
+  --color-ed-code: var(--ed-code);
+  --color-ed-quote: var(--ed-quote);
+  --color-ed-file: var(--ed-file);
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, monospace;
+
+  /* Headlines (system sans, no web fonts): hero = landing h1 from lg (64/70), display = landing h1 at md
+     and the How it works headline (44/50), title = prompt step h1 (40/48), headline = phone h1 (32/38). */
+  --text-hero: 4rem;
+  --text-hero--line-height: 4.375rem;
+  --text-hero--letter-spacing: -0.035em;
+  --text-display: 2.75rem;
+  --text-display--line-height: 3.125rem;
+  --text-display--letter-spacing: -0.03em;
+  --text-title: 2.5rem;
+  --text-title--line-height: 3rem;
+  --text-title--letter-spacing: -0.03em;
+  --text-headline: 2rem;
+  --text-headline--line-height: 2.375rem;
+  --text-headline--letter-spacing: -0.025em;
+
+  --radius-control: 10px;
+
+  --animate-scene-enter: scene-enter 0.35s ease-out both;
+  --animate-scene-pulse: scene-pulse 1.2s ease-in-out infinite;
+  --animate-scene-pulse-fast: scene-pulse 0.8s ease-in-out infinite;
+  --animate-scene-blink: scene-blink 1s steps(1) infinite;
+
+  @keyframes scene-enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes scene-pulse {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes scene-blink {
+    50% {
+      opacity: 0;
+    }
   }
 }
 
@@ -23,4 +164,102 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+}
+
+@layer components {
+  /* Site header: navy on its own (e.g. the 404 page); transparent over a hero, which slides under it. */
+  .site-header {
+    background-color: var(--hero-bg);
+  }
+  body:has(.hero-surface) .site-header {
+    background-color: transparent;
+  }
+
+  /* Dark hero: navy with a faint square grid and soft glows. It starts under the site header. */
+  .hero-surface {
+    --fade: 0px;
+    position: relative;
+    isolation: isolate;
+    overflow-x: clip;
+    margin-top: calc(-1 * var(--site-header-h));
+    padding-top: var(--site-header-h);
+    color: var(--hero-fg);
+    background: var(--hero-bg);
+  }
+  .hero-surface::before,
+  .hero-surface::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 var(--fade) 0;
+    pointer-events: none;
+  }
+  /* Grid lines sit on 64px steps from the centre line, so the lit tiles can be placed with calc(50% + n*64px). */
+  .hero-surface::before {
+    z-index: -2;
+    background-image:
+      linear-gradient(rgb(148 178 220 / 0.075) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(148 178 220 / 0.075) 1px, transparent 1px);
+    background-size: 64px 64px;
+    background-position: calc(50% + 32px) -1px;
+    mask-image: radial-gradient(ellipse 62% 70% at 50% 28%, #000 35%, transparent 100%);
+  }
+  .hero-surface::after {
+    z-index: -1;
+    background:
+      radial-gradient(560px 300px at 50% 190px, rgb(45 212 191 / 0.14), transparent 70%),
+      radial-gradient(620px 420px at 82% 72%, rgb(56 189 248 / 0.11), transparent 70%),
+      radial-gradient(560px 420px at 16% 78%, rgb(99 102 241 / 0.1), transparent 70%);
+  }
+  .hero-tiles {
+    position: absolute;
+    inset: 0 0 var(--fade) 0;
+    z-index: -1;
+    pointer-events: none;
+    mask-image: radial-gradient(ellipse 62% 70% at 50% 28%, #000 35%, transparent 100%);
+  }
+  .hero-tiles > i {
+    position: absolute;
+    width: 63px;
+    height: 63px;
+    border-radius: 2px;
+    background: rgb(148 178 220 / 0.035);
+  }
+  /* The bottom of the hero fades into the page, which follows light/dark. */
+  .hero-straddle {
+    background: linear-gradient(
+      to bottom,
+      var(--hero-bg) 0,
+      var(--hero-bg) calc(100% - var(--fade)),
+      color-mix(in srgb, var(--hero-bg) 55%, var(--background)) calc(100% - var(--fade) * 0.45),
+      var(--background) 100%
+    );
+  }
+
+  /* Gradient text for the headline's first line (teal to periwinkle). */
+  .text-gradient {
+    background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Decorative scene: everything stands still under reduced motion. */
+  .scene-paused,
+  .scene-paused * {
+    animation-play-state: paused !important;
+  }
+}
+
+/* Set for one frame while the theme switches, so colours change at once instead of animating. */
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-window,
+  .scene-window * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

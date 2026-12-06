@@ -6,9 +6,14 @@ export type Topology = (typeof TOPOLOGIES)[number];
 export const AGENT_MODES = ["multi-agent", "claude", "codex", "antigravity"] as const;
 export type AgentMode = (typeof AGENT_MODES)[number];
 
+/** Where the user will paste GATEKEEPER_PROMPT.md: an AI chat (files come back as text) or a coding agent in the repo (writes files itself). */
+export const PASTE_TARGETS = ["chatbot", "coding-agent"] as const;
+export type PasteTarget = (typeof PASTE_TARGETS)[number];
+
 export interface PromptOptions {
   topology: Topology;
   agentMode: AgentMode;
+  pasteTarget: PasteTarget;
   projectNotes: string;
 }
 
@@ -25,13 +30,54 @@ export const AGENT_MODE_LABELS: Record<AgentMode, string> = {
   antigravity: "Google Antigravity",
 };
 
+/** How an option is shown in the UI: a short label (the radio's accessible name) and optional supporting text. */
+export interface OptionDisplay {
+  label: string;
+  description?: string;
+}
+
+/**
+ * Display copy for the agent setup choices in the UI only.
+ * The generated prompt keeps using AGENT_MODE_LABELS, so this map never changes prompt output.
+ */
+export const AGENT_MODE_OPTIONS: Record<AgentMode, OptionDisplay> = {
+  "multi-agent": { label: "Multi-Agent", description: "Claude Code, OpenAI Codex, Google Antigravity" },
+  claude: { label: "Claude Code" },
+  codex: { label: "OpenAI Codex" },
+  antigravity: { label: "Google Antigravity" },
+};
+
+/** Display copy for the paste-target choice (UI only). */
+export const PASTE_TARGET_OPTIONS: Record<PasteTarget, OptionDisplay> = {
+  chatbot: { label: "AI chat", description: "A new chat, or one where you've already discussed the project" },
+  "coding-agent": { label: "Coding agent", description: "In your repository; it writes the docs to disk itself" },
+};
+
+/** What the user does after copying the prompt, per paste target (docs/FLOWS.md Flow 1). */
+export const PASTE_TARGET_STEPS: Record<PasteTarget, readonly string[]> = {
+  chatbot: [
+    "Paste the prompt into an AI chat: a new chat, or one where you've already discussed the project.",
+    "Answer its questions until all six docs are `READY`, then tell it to proceed.",
+    "Save `START.md` and the `docs/` files it prints into your repository.",
+    "Ask your coding agent to execute `START.md`.",
+  ],
+  "coding-agent": [
+    "Paste the prompt as the first message to your coding agent, in your repository.",
+    "Answer its questions until all six docs are `READY`, then tell it to proceed.",
+    "It writes `START.md` and the `docs/` files, then stops for your review.",
+    "Ask it to execute `START.md`.",
+  ],
+};
+
 export const DEFAULT_TOPOLOGY: Topology = "monorepo";
 export const DEFAULT_AGENT_MODE: AgentMode = "multi-agent";
+export const DEFAULT_PASTE_TARGET: PasteTarget = "chatbot";
 export const EMPTY_NOTES_TEXT = "None yet";
 
 export const DEFAULT_PROMPT_OPTIONS: PromptOptions = {
   topology: DEFAULT_TOPOLOGY,
   agentMode: DEFAULT_AGENT_MODE,
+  pasteTarget: DEFAULT_PASTE_TARGET,
   projectNotes: "",
 };
 
@@ -53,6 +99,15 @@ export function normalizeAgentMode(value: unknown): AgentMode {
   return isAgentMode(value) ? value : DEFAULT_AGENT_MODE;
 }
 
+export function isPasteTarget(value: unknown): value is PasteTarget {
+  return typeof value === "string" && (PASTE_TARGETS as readonly string[]).includes(value);
+}
+
+/** Any unknown value falls back to the default so state is never invalid. */
+export function normalizePasteTarget(value: unknown): PasteTarget {
+  return isPasteTarget(value) ? value : DEFAULT_PASTE_TARGET;
+}
+
 /** Normalizes line endings and trims; non-strings become an empty string. */
 export function normalizeNotes(value: unknown): string {
   if (typeof value !== "string") return "";
@@ -69,6 +124,7 @@ export function normalizePromptOptions(input?: Partial<Record<keyof PromptOption
   return {
     topology: normalizeTopology(input?.topology),
     agentMode: normalizeAgentMode(input?.agentMode),
+    pasteTarget: normalizePasteTarget(input?.pasteTarget),
     projectNotes: normalizeNotes(input?.projectNotes),
   };
 }

@@ -27,6 +27,9 @@ Thumbs.db
 .vscode/
 .idea/
 
+# local design-plugin state
+.impeccable/
+
 # local agent overrides
 CLAUDE.local.md
 .claude/settings.local.json

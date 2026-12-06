@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
+  AGENT_MODE_LABELS,
+  AGENT_MODE_OPTIONS,
   AGENT_MODES,
+  DEFAULT_PASTE_TARGET,
   DEFAULT_PROMPT_OPTIONS,
+  isPasteTarget,
   normalizeAgentMode,
   normalizeNotes,
+  normalizePasteTarget,
   normalizePromptOptions,
   normalizeTopology,
+  PASTE_TARGET_OPTIONS,
+  PASTE_TARGET_STEPS,
+  PASTE_TARGETS,
   renderNotes,
   TOPOLOGIES,
 } from "./config";
@@ -47,11 +55,87 @@ describe("normalizePromptOptions", () => {
     expect(normalizePromptOptions()).toEqual(DEFAULT_PROMPT_OPTIONS);
   });
 
+  it("defaults the paste target to chatbot", () => {
+    expect(DEFAULT_PASTE_TARGET).toBe("chatbot");
+    expect(DEFAULT_PROMPT_OPTIONS.pasteTarget).toBe("chatbot");
+  });
+
+  it("keeps a valid paste target and repairs an invalid one", () => {
+    expect(normalizePromptOptions({ pasteTarget: "coding-agent" }).pasteTarget).toBe("coding-agent");
+    expect(normalizePromptOptions({ pasteTarget: "bogus" }).pasteTarget).toBe("chatbot");
+  });
+
   it("repairs invalid fields independently", () => {
     expect(normalizePromptOptions({ topology: "backend", agentMode: "nope", projectNotes: "  x " })).toEqual({
       topology: "backend",
       agentMode: "multi-agent",
+      pasteTarget: "chatbot",
       projectNotes: "x",
     });
+  });
+});
+
+describe("AGENT_MODE_OPTIONS", () => {
+  it("has an entry for every agent mode", () => {
+    expect(Object.keys(AGENT_MODE_OPTIONS).sort()).toEqual([...AGENT_MODES].sort());
+  });
+
+  it("splits multi-agent into a short label and a description", () => {
+    expect(AGENT_MODE_OPTIONS["multi-agent"]).toEqual({
+      label: "Multi-Agent",
+      description: "Claude Code, OpenAI Codex, Google Antigravity",
+    });
+  });
+
+  it.each(AGENT_MODES.filter((m) => m !== "multi-agent"))("uses the prompt label and no description for %s", (m) => {
+    expect(AGENT_MODE_OPTIONS[m].label).toBe(AGENT_MODE_LABELS[m]);
+    expect(AGENT_MODE_OPTIONS[m].description).toBeUndefined();
+  });
+
+  it("leaves the prompt label for multi-agent unchanged", () => {
+    expect(AGENT_MODE_LABELS["multi-agent"]).toBe("Multi-Agent (Claude Code, OpenAI Codex, Google Antigravity)");
+  });
+});
+
+describe("normalizePasteTarget", () => {
+  it.each(PASTE_TARGETS)("keeps valid value %s", (t) => {
+    expect(normalizePasteTarget(t)).toBe(t);
+    expect(isPasteTarget(t)).toBe(true);
+  });
+
+  it.each([undefined, null, "", "Chatbot", "coding_agent", 42, {}])("falls back to chatbot for %j", (v) => {
+    expect(normalizePasteTarget(v)).toBe("chatbot");
+    expect(isPasteTarget(v)).toBe(false);
+  });
+});
+
+describe("PASTE_TARGET_OPTIONS", () => {
+  it("has an entry for every paste target", () => {
+    expect(Object.keys(PASTE_TARGET_OPTIONS).sort()).toEqual([...PASTE_TARGETS].sort());
+  });
+
+  it("gives every target a label and a description", () => {
+    for (const target of PASTE_TARGETS) {
+      expect(PASTE_TARGET_OPTIONS[target].label).not.toBe("");
+      expect(PASTE_TARGET_OPTIONS[target].description).toBeTruthy();
+    }
+    expect(PASTE_TARGET_OPTIONS.chatbot.label).toBe("AI chat");
+    expect(PASTE_TARGET_OPTIONS["coding-agent"].label).toBe("Coding agent");
+  });
+});
+
+describe("PASTE_TARGET_STEPS", () => {
+  it("has an entry for every paste target", () => {
+    expect(Object.keys(PASTE_TARGET_STEPS).sort()).toEqual([...PASTE_TARGETS].sort());
+  });
+
+  it.each(PASTE_TARGETS)("has 4 non-empty steps with balanced backticks for %s", (target) => {
+    const steps = PASTE_TARGET_STEPS[target];
+    expect(steps).toHaveLength(4);
+    for (const step of steps) {
+      expect(step.trim()).not.toBe("");
+      expect((step.match(/`/g) ?? []).length % 2).toBe(0);
+    }
+    expect(steps.some((step) => step.includes("START.md"))).toBe(true);
   });
 });

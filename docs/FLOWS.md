@@ -2,11 +2,13 @@
 
 ## Flow 1: Configure & Copy `GATEKEEPER_PROMPT.md`
 1. **Entry:** User opens the home page (`/`).
-2. **Selection:** User chooses a project structure (`Monorepo`, `Frontend`, `Backend`) and target agent setup (`Multi-Agent`, `Claude Code`, `Codex`, `Antigravity`), optionally entering project notes.
+2. **Selection:** User chooses a project structure (`Monorepo`, `Frontend`, `Backend`), target agent setup (`Multi-Agent`, `Claude Code`, `Codex`, `Antigravity`), and where they will paste the prompt (**AI chat**, the default, or **Coding agent**), optionally entering project notes.
 3. **Generate:** User clicks **Generate prompt**. The setup form is replaced by the prompt view: a summary of the chosen setup, an **Edit setup** action, and the deterministically built `GATEKEEPER_PROMPT.md`. Focus moves to the prompt view.
 4. **Edit (optional):** User clicks **Edit setup**; the form returns with every choice and the notes kept, and focus returns to the form. Clicking **Generate prompt** again rebuilds the prompt from the current choices.
 5. **Copy Action:** User clicks **Copy Prompt**; UI shows brief copied feedback (`Copied`).
-6. **Completion:** User pastes `GATEKEEPER_PROMPT.md` into their external chatbot session.
+6. **Completion:** depends on the paste target, and the prompt view lists these next steps:
+   - **AI chat:** user pastes `GATEKEEPER_PROMPT.md` into a new chat or one already discussing the project, answers until every doc is `READY`, saves the printed `START.md` and `docs/` files into the repository, then asks their coding agent to execute `START.md`.
+   - **Coding agent:** user pastes `GATEKEEPER_PROMPT.md` as the first message to their coding agent in the repository, answers until every doc is `READY`; the agent writes `START.md` and `docs/` itself and stops; user reviews, then asks it to execute `START.md`.
 
 ## Flow 2: Download `GATEKEEPER_PROMPT.md`
 1. **Entry:** User is on the prompt view (after **Generate prompt**).

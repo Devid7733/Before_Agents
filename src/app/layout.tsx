@@ -1,16 +1,28 @@
 import type { Metadata } from "next";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Gatekeeper Prompt Builder",
+  title: "Before_Agent: GATEKEEPER_PROMPT.md builder",
   description:
-    "Generate GATEKEEPER_PROMPT.md, START.md and multi-agent harness templates for AI coding agents.",
+    "A spec gate before your agent writes code. Before_Agent builds a GATEKEEPER_PROMPT.md to paste into an AI chat or your coding agent: it interviews you, audits your specs as READY or NEEDS INPUT, and writes nothing until every one is ready.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col">{children}</body>
+    // The inline script may set data-theme on <html> before React hydrates, hence suppressHydrationWarning.
+    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        {/* Applies a stored light/dark choice before first paint (no flash on the static export). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="flex min-h-full flex-col">
+        <SiteHeader />
+        {children}
+        <SiteFooter />
+      </body>
     </html>
   );
 }

@@ -8,11 +8,13 @@
 ## 1. Configurator Selection State
 - `topology`: `'monorepo' | 'frontend' | 'backend'`
 - `agentMode`: `'multi-agent' | 'claude' | 'codex' | 'antigravity'`
+- `pasteTarget`: `'chatbot' | 'coding-agent'` (where the user will paste the prompt: an AI chat, new or already discussing the project, or a coding agent running in the repository)
 - `projectNotes`: `string` (optional free-text notes)
-- `selectedTemplateId`: `string` (identifier for active template preview/download)
 
 ## 2. Template & Prompt Output Contracts
-- **Generated Prompt Output:** Deterministic `string` formatted as `GATEKEEPER_PROMPT.md` containing the locked topology, target agent mode, optional notes, the 7-file target list (`START.md` + 6 `docs/*.md` files), the Harness Inventory requirements and per-agent target paths (§3), and strict anti-guessing / `READY` vs. `NEEDS INPUT` audit rules (`docs/AGENTS_SETUP.md` is `READY` only when every inventory item is confirmed and cites a source section).
+- **Generated Prompt Output:** Deterministic `string` formatted as `GATEKEEPER_PROMPT.md` containing the locked topology, target agent mode, optional notes, the 7-file target list (`START.md` + 6 `docs/*.md` files), the Harness Inventory requirements and per-agent target paths (§3), and strict anti-guessing / `READY` vs. `NEEDS INPUT` audit rules (`docs/AGENTS_SETUP.md` is `READY` only when every inventory item is confirmed and cites a source section). Wording depends on `pasteTarget`:
+  - `chatbot`: start from anything already discussed in the conversation (otherwise ask for a description), and output `START.md` + the 6 docs as fenced Markdown blocks for the user to save.
+  - `coding-agent`: first read any existing `README.md`, `START.md`, and `docs/*.md` (otherwise ask for a description); create or edit no file other than the 7 targets until approved; write them to disk, asking before overwriting an existing file; then stop and do not execute `START.md` until asked.
 - **Exportable Template Item:**
   - `id`: `string`
   - `filename`: `string` (e.g., `START.md`, `AGENTS.md`, `AGENTS_SETUP.md`, `PRD.md`, `FLOWS.md`, `ARCHITECTURE.md`, `SCHEMA.md`, `PLAN.md`)
@@ -37,6 +39,6 @@
 - **Base harness** (always created, separate from the inventory): `AGENTS.md`, plus `CLAUDE.md` + `.claude/settings.json` (Claude Code), `.codex/config.toml` (Codex), and the `.claude/skills` link (multi-agent).
 
 ## 4. Validation & Error Shapes
-- Configurator selections always fall back to valid defaults (`topology: 'monorepo'`, `agentMode: 'multi-agent'`) so state is never invalid.
+- Configurator selections always fall back to valid defaults (`topology: 'monorepo'`, `agentMode: 'multi-agent'`, `pasteTarget: 'chatbot'`) so state is never invalid.
 - Empty or whitespace-only `projectNotes` normalizes to `'None yet'` in rendered prompt output.
 - Export/copy actions return a typed result (`{ ok: true } | { ok: false, reason: 'clipboard_unavailable' | 'download_failed' }`) for UI feedback without throwing uncaught exceptions.

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PASTE_TARGET_STEPS } from "@/lib/config";
 import { Configurator } from "./Configurator";
 
 const NOTES = "Internal admin dashboard for the ops team";
@@ -59,10 +60,10 @@ describe("Configurator setup → prompt flow", () => {
     expect(text).toContain("- **Target Agent Mode:** Claude Code");
     expect(text).toContain(NOTES);
 
-    const summary = screen.getByRole("list", { name: "Setup:" });
+    const summary = screen.getByRole("region", { name: "Setup" });
     expect(summary.textContent).toContain("Frontend");
     expect(summary.textContent).toContain("Claude Code");
-    expect(summary.textContent).toContain("Project notes added");
+    expect(summary.textContent).toContain("Added");
     expect(screen.queryByRole("button", { name: "Generate prompt" })).toBeNull();
   });
 
@@ -82,6 +83,72 @@ describe("Configurator setup → prompt flow", () => {
 
     await generate(user);
     expect(promptPre().textContent).toContain("- **Project Topology:** Backend");
+  });
+});
+
+const CHATBOT_LEDE = "Paste it into an AI chat, new or already discussing the project.";
+const CODING_AGENT_LEDE = "Paste it as the first message to your coding agent, in your repository.";
+
+function expectNextSteps(target: "chatbot" | "coding-agent") {
+  const region = screen.getByRole("region", { name: "What happens next" });
+  const items = within(region).getAllByRole("listitem");
+  expect(items).toHaveLength(4);
+  items.forEach((li, i) => {
+    expect(li.textContent).toBe(PASTE_TARGET_STEPS[target][i].replaceAll("`", ""));
+  });
+  expect(region.textContent).not.toContain("`");
+  expect(within(region).getAllByText("START.md").every((el) => el.tagName === "CODE")).toBe(true);
+}
+
+describe("paste target", () => {
+  it("offers a Where-will-you-paste radio group with AI chat selected by default", () => {
+    render(<Configurator />);
+    const group = screen.getByRole("group", { name: "Where will you paste the prompt?" });
+    expect((within(group).getByRole("radio", { name: "AI chat" }) as HTMLInputElement).checked).toBe(true);
+    expect((within(group).getByRole("radio", { name: "Coding agent" }) as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("defaults to the AI chat prompt, summary, next steps and lede", async () => {
+    const user = setup();
+    render(<Configurator />);
+    await generate(user);
+
+    const text = promptPre().textContent ?? "";
+    expect(text).toContain("inside its own fenced Markdown block");
+    expect(text).not.toContain("Do not execute `START.md`");
+    const setupRegion = screen.getByRole("region", { name: "Setup" });
+    expect(within(setupRegion).getByText("Paste into").nextElementSibling?.textContent).toBe("AI chat");
+    expectNextSteps("chatbot");
+    expect(screen.getByText(CHATBOT_LEDE)).toBeTruthy();
+  });
+
+  it("switches the prompt, summary, next steps and lede for Coding agent", async () => {
+    const user = setup();
+    render(<Configurator />);
+    await user.click(screen.getByRole("radio", { name: "Coding agent" }));
+    await generate(user);
+
+    const text = promptPre().textContent ?? "";
+    expect(text).toContain("6. Until I approve the generated files");
+    expect(text).toContain("Do not execute `START.md` until I ask you to.");
+    expect(text).not.toContain("fenced Markdown block");
+    const setupRegion = screen.getByRole("region", { name: "Setup" });
+    expect(within(setupRegion).getByText("Paste into").nextElementSibling?.textContent).toBe("Coding agent");
+    expectNextSteps("coding-agent");
+    expect(screen.getByText(CODING_AGENT_LEDE)).toBeTruthy();
+  });
+
+  it("keeps Coding agent selected through Edit setup and regenerates the same output", async () => {
+    const user = setup();
+    render(<Configurator />);
+    await user.click(screen.getByRole("radio", { name: "Coding agent" }));
+    await generate(user);
+    await user.click(screen.getByRole("button", { name: "Edit setup" }));
+
+    expect((screen.getByRole("radio", { name: "Coding agent" }) as HTMLInputElement).checked).toBe(true);
+    await generate(user);
+    expect(promptPre().textContent).toContain("Do not execute `START.md` until I ask you to.");
+    expect(screen.getByText(CODING_AGENT_LEDE)).toBeTruthy();
   });
 });
 

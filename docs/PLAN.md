@@ -12,6 +12,8 @@
 - **Slice 2.2:** Implement clipboard copy (with manual-copy fallback) and `GATEKEEPER_PROMPT.md` download for the generated prompt in the prompt view (`docs/FLOWS.md` Flows 1–3), plus unit/component tests.
 - **Slice 2.3:** Harness Inventory: per-agent target map for rules, skills, agents, and hooks in `src/lib/harness-targets.ts`; inventory requirement and audit in `GATEKEEPER_PROMPT.md`; inventory tables and "Where Each Item Goes" in the `docs/AGENTS_SETUP.md` template; `START.md` split into analyze → create one file per item → validate; `## Harness` index in `AGENTS.md`; unit tests per agent mode.
 
+- **Slice 2.4:** Paste target: `pasteTarget` (`chatbot` | `coding-agent`) in `src/lib/config.ts`, paste-target wording in `GATEKEEPER_PROMPT.md`, a "Where will you paste the prompt?" choice in the setup form, and next steps on the prompt view that follow the choice; unit and component tests.
+
 ## Milestone 3: GitHub Pages Static Export & Workflow
 - **Slice 3.1:** Configure `next.config.ts` (`output: 'export'`, `images: { unoptimized: true }`, `trailingSlash: true`, `NEXT_PUBLIC_BASE_PATH`) and `.github/workflows/deploy.yml`.
 - **Slice 3.2:** Run full verification (`typecheck`, `lint`, `test`, `build`) and verify exported `out/` assets.
