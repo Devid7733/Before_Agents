@@ -8,11 +8,12 @@
 5. **Copy Action:** User clicks **Copy Prompt**; UI shows brief copied feedback (`Copied`).
 6. **Completion:** User pastes `GATEKEEPER_PROMPT.md` into their external chatbot session.
 
-## Flow 2: Inspect & Download Individual `.md` Templates
-1. **Entry:** User navigates to or switches tabs in the template previewer (`START.md`, `AGENTS.md`, `AGENTS_SETUP.md`, and `docs/*.md` starter templates).
-2. **Selection:** User filters or selects a template for their chosen topology/agent mode.
-3. **Download / Copy:** User clicks **Download `.md`** (triggers client-side file download) or **Copy File**.
-4. **Completion:** File is saved locally as Markdown with zero server round-trips.
+## Flow 2: Download `GATEKEEPER_PROMPT.md`
+1. **Entry:** User is on the prompt view (after **Generate prompt**).
+2. **Download:** User clicks **Download `.md`**; the app saves the current prompt as `GATEKEEPER_PROMPT.md` through a client-side file download.
+3. **Completion:** The file is saved locally as Markdown with zero server round-trips. If the download cannot start, a non-blocking status message says so and the prompt stays available to copy.
+
+Previews and downloads of `START.md`, `AGENTS.md`, and `docs/*.md` starter templates are out of scope for v1 (`docs/PRD.md` §4).
 
 ## Flow 3: States, Errors & Edge Cases
 - **Empty Optional Notes:** Blank optional notes render cleanly as `None yet` without broken placeholders or `undefined` strings.
