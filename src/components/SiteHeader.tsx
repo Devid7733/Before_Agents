@@ -2,7 +2,7 @@ import { HOW_IT_WORKS_HREF, SETUP_HREF } from "@/lib/site-paths";
 import { focusRingOnDark, pageWrap } from "./styles";
 import { ThemeToggle } from "./ThemeToggle";
 
-export const GITHUB_URL = "https://github.com/Devid7733";
+export const GITHUB_URL = "https://github.com/Devid7733/Before_Agents";
 
 /** Main nav: real destinations only (the same set as the footer's Product column). */
 const MAIN_NAV = [
@@ -32,7 +32,7 @@ export function SiteHeader() {
       >
         <p className="inline-flex min-w-0 items-center gap-2.5 justify-self-start text-base/5 font-semibold tracking-[-0.01em]">
           <BrandMark />
-          Before_Agent
+          Before_Agents
         </p>
         <nav aria-label="Main" className="hidden sm:block">
           <ul className="flex items-center gap-1">

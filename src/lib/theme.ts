@@ -2,7 +2,7 @@
 // Pure helpers; the DOM and storage glue lives in src/components/ThemeToggle.tsx and the inline
 // <head> script below (src/app/layout.tsx), which applies a stored choice before first paint.
 
-export const THEME_STORAGE_KEY = "before-agent-theme";
+export const THEME_STORAGE_KEY = "before-agents-theme";
 /** The attribute on <html> that globals.css keys the tokens (and Tailwind's `dark:`) on. */
 export const THEME_ATTRIBUTE = "data-theme";
 

@@ -11,7 +11,7 @@ import {
 
 describe("theme constants", () => {
   it("has the storage key, attribute and themes the CSS and script rely on", () => {
-    expect(THEME_STORAGE_KEY).toBe("before-agent-theme");
+    expect(THEME_STORAGE_KEY).toBe("before-agents-theme");
     expect(THEME_ATTRIBUTE).toBe("data-theme");
     expect([...THEMES]).toEqual(["light", "dark"]);
   });

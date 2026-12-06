@@ -5,9 +5,9 @@ import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Before_Agent: GATEKEEPER_PROMPT.md builder",
+  title: "Before_Agents: GATEKEEPER_PROMPT.md builder",
   description:
-    "A spec gate before your agent writes code. Before_Agent builds a GATEKEEPER_PROMPT.md to paste into an AI chat or your coding agent: it interviews you, audits your specs as READY or NEEDS INPUT, and writes nothing until every one is ready.",
+    "A spec gate before your agent writes code. Before_Agents builds a GATEKEEPER_PROMPT.md to paste into an AI chat or your coding agent: it interviews you, audits your specs as READY or NEEDS INPUT, and writes nothing until every one is ready.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

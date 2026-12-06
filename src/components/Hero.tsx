@@ -44,7 +44,7 @@ export function Hero() {
           <span className="block text-hero-fg">before your agent writes code.</span>
         </h1>
         <p className="mx-auto mt-3.5 max-w-[40rem] text-[15px]/[23px] text-hero-lede sm:mt-5 sm:text-lg/7">
-          Before_Agent builds a <code className={inlineCode}>{GATEKEEPER_FILENAME}</code> to paste into an AI chat or
+          Before_Agents builds a <code className={inlineCode}>{GATEKEEPER_FILENAME}</code> to paste into an AI chat or
           your coding agent. It interviews you, audits your specs as <code className={inlineCode}>READY</code> or{" "}
           <code className={inlineCode}>NEEDS INPUT</code>, and writes nothing until every one is ready.
         </p>

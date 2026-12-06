@@ -50,7 +50,7 @@ export function SiteFooter() {
           <div className="flex flex-col items-start gap-4">
             <p className="inline-flex items-center gap-2.5 text-lg/6 font-semibold tracking-[-0.01em]">
               <BrandMark className="bg-accent text-on-accent" />
-              Before_Agent
+              Before_Agents
             </p>
             <p className="text-[15px]/[22px] text-foreground/70">A spec gate before your agent writes code.</p>
             <a href={FOOTER_SETUP_HREF} className={`${buttonPrimaryPill} mt-1 px-4.5 py-2.5 text-sm`}>
@@ -84,7 +84,7 @@ export function SiteFooter() {
         </div>
 
         <p className="mt-12 border-t border-foreground/10 pt-6 text-[13px]/[18px] text-foreground/70">
-          © 2026 Before_Agent ·{" "}
+          © 2026 Before_Agents ·{" "}
           <a
             href={LICENSE_HREF}
             className={`rounded underline underline-offset-3 hover:text-foreground ${focusRing}`}
@@ -97,7 +97,7 @@ export function SiteFooter() {
       {/* Decorative wordmark: very low contrast in both themes, sized to the viewport, clipped by the footer. */}
       <div aria-hidden="true" className="pointer-events-none mt-8 overflow-hidden px-4 text-center select-none sm:mt-12">
         <span className="inline-block bg-linear-to-b from-foreground/[0.075] to-foreground/[0.01] bg-clip-text pb-[0.24em] text-[clamp(3rem,15.5vw,13.5rem)]/[0.9] font-bold tracking-[-0.055em] whitespace-nowrap text-transparent">
-          Before_Agent
+          Before_Agents
         </span>
       </div>
     </footer>

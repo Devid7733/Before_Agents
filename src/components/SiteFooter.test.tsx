@@ -16,14 +16,14 @@ describe("SiteFooter landmarks", () => {
   it("has the tagline and the copyright line", () => {
     const { container } = render(<SiteFooter />);
     expect(screen.getByText("A spec gate before your agent writes code.")).toBeTruthy();
-    const copyright = [...container.querySelectorAll("p")].find((p) => p.textContent?.startsWith("© 2026 Before_Agent"));
+    const copyright = [...container.querySelectorAll("p")].find((p) => p.textContent?.startsWith("© 2026 Before_Agents"));
     expect(copyright).toBeDefined();
   });
 
   it("marks the giant wordmark aria-hidden", () => {
     const { container } = render(<SiteFooter />);
     const hidden = [...container.querySelectorAll('[aria-hidden="true"]')].filter(
-      (el) => el.textContent?.trim() === "Before_Agent",
+      (el) => el.textContent?.trim() === "Before_Agents",
     );
     expect(hidden.length).toBeGreaterThan(0);
   });
@@ -55,7 +55,7 @@ describe("SiteFooter links", () => {
   it("opens GitHub in a new tab, safely", () => {
     render(<SiteFooter />);
     const link = screen.getByRole("link", { name: /^GitHub\s*\(opens in a new tab\)$/ });
-    expect(link.getAttribute("href")).toBe("https://github.com/Devid7733");
+    expect(link.getAttribute("href")).toBe("https://github.com/Devid7733/Before_Agents");
     expect(link.getAttribute("target")).toBe("_blank");
     const rel = link.getAttribute("rel") ?? "";
     expect(rel).toContain("noopener");
