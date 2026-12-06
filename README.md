@@ -2,6 +2,8 @@
 
 **A spec gate before your agent writes code.**
 
+**Live site:** [before-agents.vercel.app](https://before-agents.vercel.app)
+
 Before_Agents builds a `GATEKEEPER_PROMPT.md` for your project. You paste it into an AI chat or your coding agent, and it interviews you, audits your planning docs as `READY` or `NEEDS INPUT`, and writes nothing until every doc is ready. You end up with a `START.md` and six `docs/*.md` specs that your coding agent (Claude Code, OpenAI Codex, or Google Antigravity) can execute step by step, instead of guessing.
 
 Everything runs in your browser: no account, no backend, no network calls.
