@@ -13,7 +13,7 @@ Everything runs in your browser: no account, no backend, no network calls.
 1. **Pick your setup.** Choose your project structure (Monorepo, Frontend, Backend), your agent setup (Multi-Agent, Claude Code, OpenAI Codex, Google Antigravity), and where you'll paste the prompt. Add optional project notes.
 2. **Generate and copy the prompt.** Copy `GATEKEEPER_PROMPT.md` or download it as a file.
 3. **Answer until every doc is `READY`.** After each round of answers, the prompt has the model audit the six docs and list exactly what's missing.
-4. **Run `START.md`.** Your coding agent reads the docs, sets up its harness, scaffolds the project, and stops for your review before building features.
+4. **Add the files, then run `START.md`.** Put `START.md` in your project root and the six docs in a `docs/` folder (a coding agent writes them there for you), then ask your coding agent to execute `START.md`. It reads the docs, sets up its harness, scaffolds the project, and stops for your review before building features.
 
 ### Where to paste the prompt
 
@@ -21,7 +21,7 @@ Everything runs in your browser: no account, no backend, no network calls.
 |---|---|---|
 | Where | A new chat, or one where you've already discussed the project | The first message to your coding agent, in your repository |
 | Starting point | Builds on what the chat already knows, then asks only for what's missing | Reads any existing `README.md`, `START.md`, and `docs/*.md` first |
-| Output | Prints `START.md` and the docs as text for you to save | Writes them to disk, asking before overwriting, then stops |
+| Output | Prints `START.md` and the docs as text; save `START.md` in your project root and the docs in `docs/` | Writes `START.md` to the root and the docs to `docs/`, asking before overwriting, then stops |
 | Next | Ask your coding agent to execute `START.md` | Review the files, then ask it to execute `START.md` |
 
 ## What you get

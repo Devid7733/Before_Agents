@@ -63,14 +63,15 @@ describe("SiteHeader", () => {
     expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
   });
 
-  it("has a Main navigation inside the banner with the two section links", () => {
+  it("has a Main navigation inside the banner with the three section links", () => {
     render(<SiteHeader />);
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(screen.getByRole("banner").contains(nav)).toBe(true);
     const links = within(nav).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["How it works", "Start setup"]);
+    expect(links.map((l) => l.textContent)).toEqual(["How it works", "Start setup", "Contact"]);
     expect(within(nav).getByRole("link", { name: "How it works" }).getAttribute("href")).toBe("/#how-it-works");
     expect(within(nav).getByRole("link", { name: "Start setup" }).getAttribute("href")).toBe("/#setup");
+    expect(within(nav).getByRole("link", { name: "Contact" }).getAttribute("href")).toBe("/#contact");
     links.forEach((l) => expect(l.hasAttribute("target")).toBe(false));
   });
 

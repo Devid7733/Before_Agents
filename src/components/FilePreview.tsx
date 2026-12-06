@@ -22,9 +22,9 @@ export function FilePreview({ filename, content, contentRef, actions, status }: 
   return (
     <section
       aria-labelledby={headingId}
-      className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-hero-line/16 bg-ed-bg text-ed-text [color-scheme:dark] shadow-[0_30px_70px_-24px_rgb(2_6_23/0.6)]"
+      className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-ed-line/16 bg-ed-bg text-ed-text shadow-[0_0_0_1px_var(--ed-preview-edge),0_30px_70px_-24px_var(--ed-preview-drop)]"
     >
-      <header className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2 border-b border-hero-line/11 bg-ed-chrome py-2.25 pr-2.5 pl-3.5">
+      <header className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2 border-b border-ed-line/11 bg-ed-chrome py-2.25 pr-2.5 pl-3.5">
         <div className="flex min-w-0 items-center gap-3.5">
           <span aria-hidden="true" className="hidden gap-2 sm:flex">
             <i className="size-2.75 rounded-full bg-[#2a3549]" />
@@ -45,8 +45,9 @@ export function FilePreview({ filename, content, contentRef, actions, status }: 
         ref={contentRef}
         tabIndex={0}
         aria-label={`${filename} preview`}
-        // The section clips overflow, so the focus ring sits inside the edge.
-        className="min-h-0 flex-1 overflow-auto rounded-b-xl px-4 py-3.5 font-mono text-[13px]/[1.65] whitespace-pre-wrap break-words text-ed-text focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-hero-ring sm:px-4.5"
+        // The section clips overflow, so the focus ring sits inside the edge. Dark scrollbars in both themes
+        // (color-scheme is set here, not on the section, so the section's shadow follows the page theme).
+        className="min-h-0 flex-1 overflow-auto [color-scheme:dark] rounded-b-xl px-4 py-3.5 font-mono text-[13px]/[1.65] whitespace-pre-wrap break-words text-ed-text focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-ed-ring sm:px-4.5"
       >
         {content}
       </pre>

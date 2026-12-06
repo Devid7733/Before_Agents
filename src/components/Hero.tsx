@@ -19,8 +19,10 @@ const TILES: readonly [number, number][] = [
 const inlineCode = "font-mono text-[0.85em] text-hero-fg";
 
 /**
- * Setup step hero (Option H1): dark navy under the site header, gradient headline, one CTA, then the
- * animated editor window straddling the fold into the light/dark page. Holds the setup step's only h1.
+ * Setup step hero (Option H1) under the site header: gradient headline, one CTA, then the animated
+ * editor window (dark in both themes). Dark: navy, and the window straddles the fade into the page.
+ * Light: blue-white easing to white, so the window sits on the light surface like a product shot.
+ * Holds the setup step's only h1.
  */
 export function Hero() {
   const titleId = useId();

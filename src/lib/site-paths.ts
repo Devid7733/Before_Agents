@@ -8,6 +8,12 @@ export const SETUP_SECTION_ID = "setup";
 export const HOW_IT_WORKS_SECTION_ID = "how-it-works";
 
 /**
+ * Id of the Contact section. It sits outside the two-step Configurator (on both steps), so it is not
+ * one of the setup-step sections that send the prompt step back to setup.
+ */
+export const CONTACT_SECTION_ID = "contact";
+
+/**
  * Turns a root-relative path ("/#setup", "/LICENSE.txt") into a link href that also works under a
  * deploy base path. The base path comes from NEXT_PUBLIC_BASE_PATH, which Next inlines at build time;
  * it is unset today, so paths stay as given. Plain `<a>` tags do not get Next's `basePath` added,
@@ -23,6 +29,7 @@ export function sitePath(path: string, basePath: string = process.env.NEXT_PUBLI
 /** Root-relative links shared by the header nav and the footer (they also work from the 404 page). */
 export const HOW_IT_WORKS_HREF = sitePath(`/#${HOW_IT_WORKS_SECTION_ID}`);
 export const SETUP_HREF = sitePath(`/#${SETUP_SECTION_ID}`);
+export const CONTACT_HREF = sitePath(`/#${CONTACT_SECTION_ID}`);
 export const LICENSE_HREF = sitePath("/LICENSE.txt");
 
 /**

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+import { GITHUB_URL, LINKEDIN_URL, MAILTO_HREF } from "@/lib/site-links";
 import { HOW_IT_WORKS_HREF, LICENSE_HREF, SETUP_HREF } from "@/lib/site-paths";
-import { ArrowRight } from "./icons";
-import { BrandMark, GitHubMark, GITHUB_URL } from "./SiteHeader";
+import { ArrowRight, LinkedInMark, MailIcon } from "./icons";
+import { BrandMark, GitHubMark } from "./SiteHeader";
 import { buttonPrimaryPill, focusRing, iconProps, pageWrap } from "./styles";
 
 // Root-relative (see src/lib/site-paths.ts), so they also work from the 404 page and under a base path.
@@ -38,13 +39,21 @@ const FOOTER_COLUMNS: readonly FooterColumn[] = [
       { label: "License", href: LICENSE_HREF, icon: <ScaleIcon /> },
     ],
   },
+  {
+    heading: "Contact",
+    links: [
+      { label: "Email", href: MAILTO_HREF, icon: <MailIcon /> },
+      { label: "LinkedIn", href: LINKEDIN_URL, icon: <LinkedInMark />, external: true },
+    ],
+  },
 ];
 
-const linkClass = `inline-flex items-center gap-2.5 rounded text-[15px]/[22px] text-foreground/80 transition-colors duration-150 hover:text-foreground motion-reduce:transition-none [&>svg]:text-foreground/60 hover:[&>svg]:text-accent ${focusRing}`;
+// Hover turns the link and its icon accent (5.2:1 on the light band, 8.2:1 in dark).
+const linkClass = `inline-flex items-center gap-2.5 rounded text-[15px]/[22px] text-foreground/80 transition-colors duration-150 hover:text-accent motion-reduce:transition-none [&>svg]:text-foreground/60 hover:[&>svg]:text-accent ${focusRing}`;
 
 export function SiteFooter() {
   return (
-    <footer className="overflow-hidden border-t border-foreground/10">
+    <footer className="overflow-hidden border-t border-foreground/10 bg-band">
       <div className={`${pageWrap} pt-12 sm:pt-16`}>
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
           <div className="flex flex-col items-start gap-4">
@@ -87,16 +96,17 @@ export function SiteFooter() {
           © 2026 Before_Agents ·{" "}
           <a
             href={LICENSE_HREF}
-            className={`rounded underline underline-offset-3 hover:text-foreground ${focusRing}`}
+            className={`rounded underline underline-offset-3 transition-colors duration-150 hover:text-accent motion-reduce:transition-none ${focusRing}`}
           >
             MIT License
           </a>
         </p>
       </div>
 
-      {/* Decorative wordmark: very low contrast in both themes, sized to the viewport, clipped by the footer. */}
+      {/* Decorative wordmark: very low contrast in both themes (a faint blue fading down in light), sized to
+          the viewport, clipped by the footer. */}
       <div aria-hidden="true" className="pointer-events-none mt-8 overflow-hidden px-4 text-center select-none sm:mt-12">
-        <span className="inline-block bg-linear-to-b from-foreground/[0.075] to-foreground/[0.01] bg-clip-text pb-[0.24em] text-[clamp(3rem,15.5vw,13.5rem)]/[0.9] font-bold tracking-[-0.055em] whitespace-nowrap text-transparent">
+        <span className="inline-block bg-linear-to-b from-wordmark-from to-wordmark-to bg-clip-text pb-[0.24em] text-[clamp(3rem,15.5vw,13.5rem)]/[0.9] font-bold tracking-[-0.055em] whitespace-nowrap text-transparent">
           Before_Agents
         </span>
       </div>

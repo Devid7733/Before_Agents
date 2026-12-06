@@ -1,19 +1,24 @@
-import { HOW_IT_WORKS_HREF, SETUP_HREF } from "@/lib/site-paths";
-import { focusRingOnDark, pageWrap } from "./styles";
+import { GITHUB_URL } from "@/lib/site-links";
+import { CONTACT_HREF, HOW_IT_WORKS_HREF, SETUP_HREF } from "@/lib/site-paths";
+import { focusRingOnHero, pageWrap } from "./styles";
 import { ThemeToggle } from "./ThemeToggle";
 
-export const GITHUB_URL = "https://github.com/Devid7733/Before_Agents";
-
-/** Main nav: real destinations only (the same set as the footer's Product column). */
-const MAIN_NAV = [
-  { label: "How it works", href: HOW_IT_WORKS_HREF },
-  { label: "Start setup", href: SETUP_HREF },
-] as const;
+export { GITHUB_URL };
 
 /**
- * Site header on the dark hero surface: a thin strip, then the brand, the main nav, the theme toggle
- * and the GitHub link.
- * Navy on its own (e.g. the 404 page), transparent over a hero. Fixed heights (strip + nav = --site-header-h in globals.css), so heroes can slide under it.
+ * Main nav: real destinations only (the footer's Product column, plus the Contact section). Contact
+ * shows from lg: between sm and lg a third link would run into the GitHub pill (the footer has it).
+ */
+const MAIN_NAV: readonly { label: string; href: string; className?: string }[] = [
+  { label: "How it works", href: HOW_IT_WORKS_HREF },
+  { label: "Start setup", href: SETUP_HREF },
+  { label: "Contact", href: CONTACT_HREF, className: "hidden lg:block" },
+];
+
+/**
+ * Site header on the hero surface (blue-white in light, navy in dark): a thin strip, then the brand,
+ * the main nav, the theme toggle and the GitHub link.
+ * The hero colour on its own (e.g. the 404 page), transparent over a hero. Fixed heights (strip + nav = --site-header-h in globals.css), so heroes can slide under it.
  */
 export function SiteHeader() {
   return (
@@ -37,10 +42,10 @@ export function SiteHeader() {
         <nav aria-label="Main" className="hidden sm:block">
           <ul className="flex items-center gap-1">
             {MAIN_NAV.map((link) => (
-              <li key={link.label}>
+              <li key={link.label} className={link.className}>
                 <a
                   href={link.href}
-                  className={`block rounded-md px-3 py-1.5 text-sm font-medium text-hero-lede transition-colors duration-150 hover:bg-white/[0.06] hover:text-hero-fg active:bg-white/10 motion-reduce:transition-none ${focusRingOnDark}`}
+                  className={`block rounded-md px-3 py-1.5 text-sm font-medium text-hero-lede transition-colors duration-150 hover:bg-hero-hover hover:text-hero-fg active:bg-hero-press motion-reduce:transition-none ${focusRingOnHero}`}
                 >
                   {link.label}
                 </a>
@@ -54,7 +59,7 @@ export function SiteHeader() {
             href={GITHUB_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className={`inline-flex h-8.5 items-center gap-2 rounded-full border border-hero-line/25 bg-white/[0.03] pr-3 pl-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 hover:border-grad-a hover:bg-grad-a/10 active:bg-grad-a/15 motion-reduce:transition-none sm:h-9 sm:pr-3.5 sm:pl-3 ${focusRingOnDark}`}
+            className={`inline-flex h-8.5 items-center gap-2 rounded-full border border-hero-line/25 bg-hero-chip pr-3 pl-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 hover:border-grad-a hover:bg-grad-a/10 active:bg-grad-a/15 motion-reduce:transition-none sm:h-9 sm:pr-3.5 sm:pl-3 ${focusRingOnHero}`}
           >
             <GitHubMark />
             Star on GitHub
@@ -67,8 +72,8 @@ export function SiteHeader() {
   );
 }
 
-/** Placeholder monogram until there is a real logo. Teal in both themes, as in the hero. */
-export function BrandMark({ className = "bg-grad-a text-on-grad" }: { className?: string }) {
+/** Placeholder monogram until there is a real logo. Blue in both themes, as the hero's call to action. */
+export function BrandMark({ className = "bg-hero-action text-on-hero-action" }: { className?: string }) {
   return (
     <span
       aria-hidden="true"

@@ -96,6 +96,39 @@ describe("footer links on the prompt step", () => {
   });
 });
 
+describe("scrolling back to a setup-step section", () => {
+  /** matchMedia that answers only the reduced-motion query. */
+  const reducedMotion = (reduce: boolean) =>
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: vi.fn((query: string) => ({
+        matches: query.includes("prefers-reduced-motion") ? reduce : false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    });
+
+  it.each([
+    [false, "smooth"],
+    [true, "auto"],
+  ])("with reduced motion %s it scrolls with behavior %s and focuses without scrolling", async (reduce, behavior) => {
+    reducedMotion(reduce);
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    try {
+      const { user, nav } = await toPromptStep();
+      focus.mockClear();
+      await user.click(nav.getByRole("link", { name: "How it works" }));
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior });
+      const tab = document.activeElement as HTMLElement;
+      expect(tab.getAttribute("role")).toBe("tab");
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    } finally {
+      focus.mockRestore();
+    }
+  });
+});
+
 describe("header links on the prompt step", () => {
   async function fromHeader() {
     const user = userEvent.setup();

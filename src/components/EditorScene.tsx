@@ -85,11 +85,11 @@ const SPAN_STYLE: Record<MarkdownSpanStyle, string> = {
   bold: "font-bold text-ed-strong",
 };
 const SEND_STYLE: Record<SceneFrame["send"], string> = {
-  disabled: "bg-[#1f2b42] text-ed-muted",
-  ready: "bg-grad-a text-on-grad",
-  hover: "bg-grad-a text-on-grad brightness-110 shadow-[0_0_0_3px_rgb(45_212_191/0.22)]",
+  disabled: "bg-ed-raised text-ed-muted",
+  ready: "bg-hero-action text-on-hero-action",
+  hover: "bg-hero-action text-on-hero-action brightness-110 ring-3 ring-ed-accent/22",
   pressed:
-    "bg-grad-a text-on-grad scale-[0.93] brightness-[0.82] shadow-[inset_0_2px_5px_rgb(0_0_0/0.4),0_0_0_3px_rgb(45_212_191/0.3)]",
+    "bg-hero-action text-on-hero-action scale-[0.93] brightness-[0.82] shadow-[inset_0_2px_5px_rgb(0_0_0/0.4)] ring-3 ring-ed-accent/30",
 };
 
 interface EditorSceneProps {
@@ -198,10 +198,10 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
       <div
         ref={winRef}
         aria-hidden="true"
-        className={`scene-window relative flex flex-col overflow-hidden rounded-xl border border-hero-line/16 bg-ed-bg text-left text-ed-text shadow-[0_0_0_1px_rgb(2_6_23/0.5),0_32px_64px_-28px_rgb(2_6_23/0.5),0_0_120px_-30px_rgb(45_212_191/0.22)] ${layout.win} ${paused ? "scene-paused" : ""}`}
+        className={`scene-window relative flex flex-col overflow-hidden rounded-xl border border-ed-line/16 bg-ed-bg text-left text-ed-text shadow-[0_0_0_1px_var(--ed-edge),0_32px_64px_-28px_var(--ed-drop),0_0_120px_-30px_var(--ed-glow)] ${layout.win} ${paused ? "scene-paused" : ""}`}
       >
         <div
-          className={`grid shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b border-hero-line/11 bg-ed-chrome ${layout.titleBar}`}
+          className={`grid shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b border-ed-line/11 bg-ed-chrome ${layout.titleBar}`}
         >
           <span className="flex gap-2">
             <i className="size-2.75 rounded-full bg-[#2a3549]" />
@@ -218,7 +218,7 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
         <div className={`grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] ${layout.body}`}>
           <ActivityBar className={layout.side} />
 
-          <div className={`min-w-0 border-r border-hero-line/11 bg-ed-side text-[12.5px]/[18px] ${layout.explorer}`}>
+          <div className={`min-w-0 border-r border-ed-line/11 bg-ed-side text-[12.5px]/[18px] ${layout.explorer}`}>
             <div className="flex h-8.5 items-center px-4 text-[11px] font-semibold tracking-[0.08em] text-[#8494ab] uppercase">
               Explorer
             </div>
@@ -252,8 +252,8 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
           </div>
 
           <div className={`min-w-0 flex-col bg-ed-bg ${layout.editor}`}>
-            <div className="flex h-8.5 shrink-0 border-b border-hero-line/11 bg-ed-chrome">
-              <span className="-mb-px flex items-center gap-1.75 border-r border-hero-line/11 bg-ed-bg pr-3 pl-3.5 text-[12.5px] text-ed-strong shadow-[inset_0_1px_0_var(--grad-a)]">
+            <div className="flex h-8.5 shrink-0 border-b border-ed-line/11 bg-ed-chrome">
+              <span className="-mb-px flex items-center gap-1.75 border-r border-ed-line/11 bg-ed-bg pr-3 pl-3.5 text-[12.5px] text-ed-strong shadow-[inset_0_1px_0_var(--ed-accent)]">
                 <FileIcon />
                 {START_FILE}
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" className="size-3 text-[#6c7c94]">
@@ -287,8 +287,8 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
             </div>
           </div>
 
-          <div className={`flex min-h-0 min-w-0 flex-col border-hero-line/11 bg-ed-side ${layout.agent}`}>
-            <div className="flex h-8.5 shrink-0 items-center justify-between gap-2 border-b border-hero-line/11 pr-3 pl-3.5 text-[12.5px] font-semibold text-ed-strong">
+          <div className={`flex min-h-0 min-w-0 flex-col border-ed-line/11 bg-ed-side ${layout.agent}`}>
+            <div className="flex h-8.5 shrink-0 items-center justify-between gap-2 border-b border-ed-line/11 pr-3 pl-3.5 text-[12.5px] font-semibold text-ed-strong">
               <span>Claude Code</span>
               <span className={`items-center gap-1.25 font-mono text-[11.5px] font-normal text-ed-muted ${layout.phoneOnly} flex`}>
                 <FileIcon className="size-3.25" />
@@ -313,7 +313,7 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
               {frame.sent ? (
                 <div
                   ref={userMsgRef}
-                  className="shrink-0 rounded-[10px] border border-hero-line/14 bg-ed-raised px-3 py-2.25 text-ed-strong"
+                  className="shrink-0 rounded-[10px] border border-ed-line/14 bg-ed-raised px-3 py-2.25 text-ed-strong"
                 >
                   {START_SCENE.prompt}
                 </div>
@@ -328,7 +328,7 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
               {START_SCENE.firstReads.slice(0, frame.tools).map((path, i) => (
                 <p key={path} className={`-mt-1 flex shrink-0 items-center gap-2.25 text-[0.96em] text-ed-muted ${enter}`}>
                   <i
-                    className={`size-1.75 shrink-0 rounded-full ${i === frame.running ? "animate-scene-pulse-fast bg-ed-file" : "bg-grad-a"}`}
+                    className={`size-1.75 shrink-0 rounded-full ${i === frame.running ? "animate-scene-pulse-fast bg-ed-file" : "bg-ed-accent"}`}
                   />
                   <b className="font-semibold text-ed-strong">Read</b>
                   <code className="min-w-0 truncate text-[0.94em] text-ed-text">{path}</code>
@@ -344,10 +344,10 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
             </div>
 
             <div
-              className={`flex shrink-0 flex-col gap-2 rounded-[10px] border bg-ed-bg py-2.25 pr-2.5 pl-3 transition-[border-color,box-shadow] duration-250 ${layout.input} ${frame.inputFocused ? "border-grad-a/60 shadow-[0_0_0_3px_rgb(45_212_191/0.12)]" : "border-hero-line/20"}`}
+              className={`flex shrink-0 flex-col gap-2 rounded-[10px] border bg-ed-bg py-2.25 pr-2.5 pl-3 transition-[border-color,box-shadow] duration-250 ${layout.input} ${frame.inputFocused ? "border-ed-accent/60 ring-3 ring-ed-accent/12" : "border-ed-line/20"}`}
             >
               <span
-                className={`items-center gap-1.25 self-start rounded-md border border-hero-line/18 px-1.5 py-px font-mono text-[11.5px]/4 text-[#b9c5d6] ${layout.wideInline}`}
+                className={`items-center gap-1.25 self-start rounded-md border border-ed-line/18 px-1.5 py-px font-mono text-[11.5px]/4 text-[#b9c5d6] ${layout.wideInline}`}
               >
                 <FileIcon className="size-3" />
                 {START_FILE}
@@ -355,7 +355,7 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
               <p ref={fieldRef} className="min-h-[1.2em] [overflow-wrap:anywhere] text-ed-strong">
                 {frame.sent ? null : START_SCENE.prompt.slice(0, frame.typed)}
                 {frame.inputFocused ? (
-                  <i className="ml-px inline-block h-3.75 w-0.5 animate-scene-blink bg-grad-a align-[-3px]" />
+                  <i className="ml-px inline-block h-3.75 w-0.5 animate-scene-blink bg-ed-accent align-[-3px]" />
                 ) : null}
               </p>
               <div className="flex items-center justify-end">
@@ -374,7 +374,7 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
         </div>
 
         <div
-          className={`h-5.5 shrink-0 items-center justify-between border-t border-hero-line/11 bg-ed-chrome px-3 text-[11px] text-[#8494ab] ${layout.status}`}
+          className={`h-5.5 shrink-0 items-center justify-between border-t border-ed-line/11 bg-ed-chrome px-3 text-[11px] text-[#8494ab] ${layout.status}`}
         >
           <span>{PROJECT}</span>
           <span>
@@ -391,7 +391,7 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
             <path
               d="M4 2.5v15.2l4.1-3.9 2.9 6.4 2.8-1.3-2.9-6.2h5.7z"
               fill="#fff"
-              stroke="#0b1222"
+              className="stroke-ed-ink"
               strokeWidth={1.3}
               strokeLinejoin="round"
             />
@@ -404,7 +404,7 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
           type="button"
           onClick={() => setPaused((p) => !p)}
           aria-label={paused ? "Play animation" : "Pause animation"}
-          className={`absolute top-1 right-2 z-10 inline-flex h-6 items-center gap-1.5 rounded-md border border-hero-line/22 bg-white/5 pr-2.25 pl-1.75 text-xs font-medium text-[#d6deea] transition-colors duration-150 hover:border-hero-line/40 hover:bg-white/10 active:bg-white/15 motion-reduce:transition-none md:top-1.5 md:right-2.5 ${focusRingOnDark}`}
+          className={`absolute top-1 right-2 z-10 inline-flex h-6 items-center gap-1.5 rounded-md border border-ed-line/22 bg-white/5 pr-2.25 pl-1.75 text-xs font-medium text-[#d6deea] transition-colors duration-150 hover:border-ed-line/40 hover:bg-white/10 active:bg-white/15 motion-reduce:transition-none md:top-1.5 md:right-2.5 ${focusRingOnDark}`}
         >
           {paused ? (
             <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" className="size-3">
@@ -436,11 +436,11 @@ function ExplorerRow({
   children: ReactNode;
 }) {
   // Reading wins the background (as in an editor's "active" row); the selected file keeps its outline.
-  const background = reading ? "bg-ed-file/16" : selected ? "bg-grad-a/13" : "";
+  const background = reading ? "bg-ed-file/16" : selected ? "bg-ed-accent/13" : "";
   return (
     <div
       style={{ paddingLeft: `${8 + level * 14}px` }}
-      className={`flex h-6 items-center gap-1.5 pr-2 whitespace-nowrap transition-colors duration-300 ${background} ${selected || reading ? "text-ed-strong" : "text-[#b9c5d6]"} ${selected ? "shadow-[inset_0_0_0_1px_rgb(45_212_191/0.35)]" : ""}`}
+      className={`flex h-6 items-center gap-1.5 pr-2 whitespace-nowrap transition-colors duration-300 ${background} ${selected || reading ? "text-ed-strong" : "text-[#b9c5d6]"} ${selected ? "inset-ring inset-ring-ed-accent/35" : ""}`}
     >
       {folder ? (
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="size-3.5 shrink-0 text-[#7f90a8]">
@@ -465,8 +465,8 @@ function ActivityBar({ className }: { className: string }) {
   const icon = "grid h-10.5 w-11 place-items-center text-[#6c7c94]";
   const svg = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6, className: "size-5" } as const;
   return (
-    <div className={`flex-col items-center border-r border-hero-line/11 bg-ed-chrome pt-1.5 pb-2 ${className}`}>
-      <i className={`${icon} text-ed-strong shadow-[inset_2px_0_0_var(--grad-a)]`}>
+    <div className={`flex-col items-center border-r border-ed-line/11 bg-ed-chrome pt-1.5 pb-2 ${className}`}>
+      <i className={`${icon} text-ed-strong shadow-[inset_2px_0_0_var(--ed-accent)]`}>
         <svg {...svg} strokeLinejoin="round">
           <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
           <path d="M14 3v5h5" />

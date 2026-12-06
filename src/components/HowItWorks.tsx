@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { AUTOPLAY_STEP_MS, stepForKey } from "@/lib/stepper-autoplay";
 import {
   AGENT_MODE_OPTIONS,
   AGENT_MODES,
@@ -16,8 +17,10 @@ import { splitInlineCode } from "@/lib/inline-code";
 import { HOW_IT_WORKS_SECTION_ID, SETUP_SECTION_ID } from "@/lib/site-paths";
 import { EDITOR_SCENE_DESCRIPTION, EditorScene } from "./EditorScene";
 import { ArrowRight } from "./icons";
+import { AGENT_MODE_ICONS, PASTE_TARGET_ICONS, TOPOLOGY_ICONS, type OptionIcon } from "./option-icons";
 import { buttonPrimaryPill, buttonSizeLg, focusRing, pageWrap } from "./styles";
 import { TargetFileTree } from "./TargetFileTree";
+import { useStepperAutoplay } from "./useStepperAutoplay";
 
 interface Step {
   /** Step title; `code` spans in backticks. It names the tab. */
@@ -57,8 +60,8 @@ const STEPS: readonly Step[] = [
     visual: () => <AuditVisual />,
   },
   {
-    title: "Run `START.md`",
-    body: "Ask your coding agent to execute `START.md`. It sets up the harness, then stops for your review.",
+    title: "Add the files, then run `START.md`",
+    body: "Put `START.md` in your project root and the six docs in a `docs/` folder (a coding agent writes them there for you), then ask your coding agent to execute `START.md`. It sets up the harness, then stops for your review.",
     alt: EDITOR_SCENE_DESCRIPTION,
     visual: () => <EditorScene variant="compact" />,
   },
@@ -77,57 +80,81 @@ function InlineText({ text, codeClass }: { text: string; codeClass: string }) {
 }
 
 /**
- * "How it works": a vertical stepper (WAI-ARIA tabs, manual choice, no autoplay) on the left and a
- * framed illustration of the selected step on the right. Phones stack the stepper above the frame.
+ * "How it works": a vertical stepper (WAI-ARIA tabs) on the left and a framed illustration of the
+ * selected step on the right. Phones stack the stepper above the frame. The steps play by themselves
+ * (every AUTOPLAY_STEP_MS, 4 wraps to 1) with a progress ring on the active number, and hold while
+ * the pointer is over the stepper, focus is inside the section, or the section or tab is hidden.
+ * Pause / Play stops and resumes it; picking a step or using the keys hands control to the user.
+ * Under reduced motion there is no autoplay, no ring and no button. Autoplay never moves focus and
+ * announces nothing.
  */
 export function HowItWorks() {
   const idBase = useId();
   const eyebrowId = `${idBase}-eyebrow`;
   const headingId = `${idBase}-heading`;
-  const [active, setActive] = useState(0);
+  const sectionRef = useRef<HTMLElement>(null);
+  const controlRef = useRef<HTMLButtonElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const { state, motion, running, select: selectStep, toggle, onFocus, onBlur, onPointerEnter, onPointerLeave } =
+    useStepperAutoplay(STEPS.length, { section: sectionRef, control: controlRef });
+  const { active, epoch, playing, elapsed } = state;
+  const hover = { onPointerEnter, onPointerLeave };
 
   const select = (index: number, focus: boolean) => {
-    setActive(index);
+    selectStep(index);
     if (focus) tabRefs.current[index]?.focus();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const last = STEPS.length - 1;
-    const next =
-      event.key === "ArrowDown" || event.key === "ArrowRight"
-        ? index === last
-          ? 0
-          : index + 1
-        : event.key === "ArrowUp" || event.key === "ArrowLeft"
-          ? index === 0
-            ? last
-            : index - 1
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? last
-              : null;
+    const next = stepForKey(event.key, index, STEPS.length);
     if (next === null) return;
     event.preventDefault();
     select(next, true);
   };
 
   return (
-    <section id={HOW_IT_WORKS_SECTION_ID} aria-labelledby={headingId} className="scroll-mt-6">
+    <section
+      ref={sectionRef}
+      id={HOW_IT_WORKS_SECTION_ID}
+      aria-labelledby={headingId}
+      className="scroll-mt-6"
+      onFocus={onFocus}
+      onBlur={onBlur}
+    >
       <div
         className={`${pageWrap} grid gap-y-7 pt-14 pb-4 sm:pt-20 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-16 lg:gap-y-9 lg:pt-24 lg:pb-8 xl:grid-cols-[minmax(0,26.5rem)_minmax(0,1fr)] xl:gap-x-20`}
       >
         <div className="lg:col-start-1">
-          <p id={eyebrowId} className="text-[13px]/[18px] font-semibold tracking-[0.12em] text-accent uppercase">
-            How it works
-          </p>
+          <div className="flex items-center justify-between gap-4">
+            <p id={eyebrowId} className="text-[13px]/[18px] font-semibold tracking-[0.12em] text-accent uppercase">
+              How it works
+            </p>
+            {motion ? (
+              // First in the section's tab order (WAI-ARIA carousel); focusing it does not hold autoplay.
+              <button
+                ref={controlRef}
+                type="button"
+                onClick={toggle}
+                aria-label={playing ? "Pause steps" : "Play steps"}
+                className={`-my-1.5 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-control-line bg-background pr-2.75 pl-2.25 text-[13px] font-medium text-foreground/70 transition-colors duration-150 hover:border-accent-line hover:bg-accent-faint hover:text-accent active:bg-accent-soft motion-reduce:transition-none ${focusRing}`}
+              >
+                {playing ? <PauseIcon /> : <PlayIcon />}
+                {playing ? "Pause" : "Play"}
+              </button>
+            ) : null}
+          </div>
           <h2 id={headingId} className="mt-3 text-headline font-bold lg:text-display">
             <span className="block">Four steps from idea</span> <span className="block">to a ready repo.</span>
           </h2>
         </div>
 
-        <div role="tablist" aria-orientation="vertical" aria-labelledby={eyebrowId} className="flex flex-col lg:col-start-1">
+        <div
+          role="tablist"
+          aria-orientation="vertical"
+          aria-labelledby={eyebrowId}
+          className="flex flex-col lg:col-start-1"
+          {...hover}
+        >
           {STEPS.map((step, i) => {
             const selected = i === active;
             return (
@@ -146,7 +173,7 @@ export function HowItWorks() {
                 tabIndex={selected ? 0 : -1}
                 onClick={() => select(i, false)}
                 onKeyDown={(e) => onKeyDown(e, i)}
-                className={`group relative grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-4 rounded-2xl pb-2 text-left last:pb-0 ${focusRing} ${
+                className={`group relative grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-4 rounded-2xl pb-2 text-left last:pb-0 ${selected ? "" : "cursor-pointer"} ${focusRing} ${
                   i < STEPS.length - 1
                     ? `after:pointer-events-none after:absolute after:top-6.5 after:-bottom-6.5 after:left-[1.0625rem] after:w-0.5 after:rounded-full ${i < active ? "after:bg-accent" : "after:bg-foreground/12"}`
                     : ""
@@ -157,19 +184,26 @@ export function HowItWorks() {
                   className={`relative z-10 mt-2 grid size-9 place-items-center rounded-full font-mono text-[13px] font-semibold transition-colors duration-150 motion-reduce:transition-none ${
                     selected
                       ? "bg-accent text-on-accent shadow-[0_6px_16px_-6px_var(--accent)]"
-                      : "border border-foreground/20 bg-background text-accent group-hover:border-accent"
+                      : "border border-foreground/20 bg-background text-accent group-hover:border-accent group-hover:bg-accent-faint"
                   }`}
                 >
                   {String(i + 1).padStart(2, "0")}
+                  {selected && motion && playing ? (
+                    <ProgressRing key={epoch} elapsed={elapsed} running={running} />
+                  ) : null}
                 </span>
                 <span
                   className={`block rounded-2xl border px-4 py-3 transition-[background-color,border-color,box-shadow] duration-150 motion-reduce:transition-none ${
                     selected
-                      ? "border-foreground/10 bg-background shadow-[0_18px_40px_-22px_rgb(2_6_23/0.32)] dark:bg-foreground/[0.05] dark:shadow-[0_18px_40px_-22px_rgb(0_0_0/0.9)]"
-                      : "border-transparent group-hover:bg-foreground/[0.04]"
+                      ? "border-card-line bg-background shadow-[0_18px_40px_-22px_var(--card-shadow)] dark:bg-foreground/[0.05] dark:shadow-[0_18px_40px_-22px_rgb(0_0_0/0.9)]"
+                      : // Hover: a lighter accent tint than the selected card (which also has the filled number and shadow).
+                        "border-transparent group-hover:border-accent/20 group-hover:bg-accent-faint"
                   }`}
                 >
-                  <span id={`${idBase}-title-${i}`} className="block text-[17px]/6 font-semibold">
+                  <span
+                    id={`${idBase}-title-${i}`}
+                    className={`block text-[17px]/6 font-semibold transition-colors duration-150 motion-reduce:transition-none ${selected ? "" : "group-hover:text-accent"}`}
+                  >
                     <InlineText text={step.title} codeClass="font-mono text-[0.88em]" />
                   </span>
                   <span id={`${idBase}-body-${i}`} className="mt-1 block text-[15px]/[22px] text-foreground/70">
@@ -181,7 +215,10 @@ export function HowItWorks() {
           })}
         </div>
 
-        <div className="rounded-[1.75rem] border border-foreground/10 bg-linear-to-b from-accent-soft to-foreground/[0.02] p-2 shadow-[0_28px_70px_-40px_rgb(2_6_23/0.45)] sm:p-3 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-center">
+        <div
+          className="rounded-[1.75rem] border border-frame-line bg-linear-to-b from-frame-from to-frame-to p-2 shadow-[0_28px_70px_-40px_var(--frame-shadow)] sm:p-3 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-center"
+          {...hover}
+        >
           {STEPS.map((step, i) => (
             <div
               key={step.title}
@@ -191,7 +228,7 @@ export function HowItWorks() {
               aria-labelledby={`${idBase}-title-${i}`}
               tabIndex={0}
               hidden={i !== active}
-              className={`@container relative h-[31rem] overflow-hidden rounded-[1.25rem] border border-foreground/10 bg-background/70 sm:h-[30rem] lg:h-[33rem] ${focusRing}`}
+              className={`@container relative h-[31rem] overflow-hidden rounded-[1.25rem] border border-frame-panel-line bg-frame-panel sm:h-[30rem] lg:h-[33rem] ${focusRing}`}
             >
               <p className="sr-only">{step.alt}</p>
               <div aria-hidden="true" className="flex h-full items-center justify-center p-3.5 sm:p-6">
@@ -213,9 +250,60 @@ export function HowItWorks() {
   );
 }
 
+/**
+ * Time left on the active step, drawn as a ring that fills clockwise around its number. Mounted
+ * per step run (keyed by the run's epoch) and started `elapsed` ms in, so it matches the timer after
+ * a Pause; holds freeze it with the timer. Decorative: the tabs already say which step is selected.
+ */
+function ProgressRing({ elapsed, running }: { elapsed: number; running: boolean }) {
+  // Only the start offset at mount: later `elapsed` changes come from holds the ring has already frozen through.
+  const [startAt] = useState(elapsed);
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 44 44"
+      className="pointer-events-none absolute -inset-1 size-11 -rotate-90 text-accent motion-reduce:hidden"
+    >
+      <circle cx="22" cy="22" r="21" fill="none" stroke="currentColor" strokeWidth={1.5} className="opacity-20" />
+      <circle
+        cx="22"
+        cy="22"
+        r="21"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        pathLength={1}
+        strokeDasharray="1 1"
+        className="animate-step-ring"
+        style={{
+          animationDuration: `${AUTOPLAY_STEP_MS}ms`,
+          animationDelay: `-${startAt}ms`,
+          animationPlayState: running ? "running" : "paused",
+        }}
+      />
+    </svg>
+  );
+}
+
+function PauseIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="size-3 shrink-0">
+      <path d="M5.5 3.5v9M10.5 3.5v9" />
+    </svg>
+  );
+}
+
+function PlayIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" className="size-3 shrink-0">
+      <path d="M5 3.2v9.6l7.6-4.8z" />
+    </svg>
+  );
+}
+
 /* ───────── Illustrations (aria-hidden, nothing focusable) ───────── */
 
-const card = "rounded-xl border border-foreground/12 bg-background shadow-[0_12px_32px_-20px_rgb(2_6_23/0.35)]";
+const card = "rounded-xl border border-illustration-line bg-background shadow-[0_12px_32px_-20px_var(--card-shadow)]";
 
 function SetupVisual() {
   const defaults = DEFAULT_PROMPT_OPTIONS;
@@ -225,19 +313,19 @@ function SetupVisual() {
       <MiniGroup
         legend="Project structure"
         columns="grid-cols-3"
-        options={TOPOLOGIES.map((t) => ({ key: t, label: TOPOLOGY_LABELS[t] }))}
+        options={TOPOLOGIES.map((t) => ({ key: t, label: TOPOLOGY_LABELS[t], icon: TOPOLOGY_ICONS[t] }))}
         selected={defaults.topology}
       />
       <MiniGroup
         legend="Target agent setup"
         columns="grid-cols-2"
-        options={AGENT_MODES.map((m) => ({ key: m, label: AGENT_MODE_OPTIONS[m].label }))}
+        options={AGENT_MODES.map((m) => ({ key: m, label: AGENT_MODE_OPTIONS[m].label, icon: AGENT_MODE_ICONS[m] }))}
         selected={defaults.agentMode}
       />
       <MiniGroup
         legend="Where will you paste the prompt?"
         columns="grid-cols-2"
-        options={PASTE_TARGETS.map((p) => ({ key: p, label: PASTE_TARGET_OPTIONS[p].label }))}
+        options={PASTE_TARGETS.map((p) => ({ key: p, label: PASTE_TARGET_OPTIONS[p].label, icon: PASTE_TARGET_ICONS[p] }))}
         selected={defaults.pasteTarget}
       />
       <span className="mt-0.5 inline-flex self-start rounded-lg bg-accent px-3.5 py-2 font-semibold text-on-accent">
@@ -255,7 +343,7 @@ function MiniGroup({
 }: {
   legend: string;
   columns: string;
-  options: { key: string; label: string }[];
+  options: { key: string; label: string; icon: OptionIcon }[];
   selected: string;
 }) {
   return (
@@ -264,6 +352,7 @@ function MiniGroup({
       <div className={`grid gap-1.5 ${columns}`}>
         {options.map((option) => {
           const on = option.key === selected;
+          const Icon = option.icon;
           return (
             <span
               key={option.key}
@@ -277,6 +366,8 @@ function MiniGroup({
               >
                 {on ? <i className="size-1.5 rounded-full bg-accent" /> : null}
               </i>
+              {/* The same icons as the real form, from frames wide enough to keep the labels whole. */}
+              <Icon className="hidden size-3.5 shrink-0 text-foreground/70 @md:block" />
               <span className="truncate">{option.label}</span>
             </span>
           );
@@ -326,14 +417,14 @@ function PasteVisual() {
       </span>
 
       {/* Coding agent: dark editor panel in both themes */}
-      <div className="flex flex-col gap-2.5 rounded-xl border border-hero-line/16 bg-ed-side p-3 text-[12.5px]/[18px] text-ed-text shadow-[0_16px_36px_-20px_rgb(2_6_23/0.6)]">
+      <div className="flex flex-col gap-2.5 rounded-xl border border-ed-line/16 bg-ed-side p-3 text-[12.5px]/[18px] text-ed-text shadow-[0_16px_36px_-20px_rgb(2_6_23/0.6)]">
         <div className="flex items-center justify-between">
           <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11.5px] font-semibold text-ed-strong">
             {PASTE_TARGET_OPTIONS["coding-agent"].label}
           </span>
           <span className="font-mono text-[11px] text-ed-muted">your-project</span>
         </div>
-        <div className="flex flex-col gap-2 rounded-[10px] border border-grad-a/50 bg-ed-bg p-2.5 shadow-[0_0_0_3px_rgb(45_212_191/0.1)]">
+        <div className="flex flex-col gap-2 rounded-[10px] border border-ed-accent/50 bg-ed-bg p-2.5 ring-3 ring-ed-accent/10">
           <p className="line-clamp-4 font-mono text-[11px]/4 text-ed-strong">
             {agent.map((line, i) => (
               <span key={i} className={i === 0 ? "block font-bold text-ed-h" : "block"}>
@@ -343,7 +434,7 @@ function PasteVisual() {
           </p>
           <span className="flex items-center justify-between gap-2">
             <span className="text-[10.5px] text-ed-muted">{promptLines("coding-agent")} lines</span>
-            <span className="inline-flex h-6 items-center gap-1 rounded-md bg-grad-a px-2 text-[11.5px] font-semibold text-on-grad">
+            <span className="inline-flex h-6 items-center gap-1 rounded-md bg-hero-action px-2 text-[11.5px] font-semibold text-on-hero-action">
               Send
               <UpIcon />
             </span>

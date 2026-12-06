@@ -10,7 +10,7 @@ import {
   themeToggleLabel,
   type Theme,
 } from "@/lib/theme";
-import { focusRingOnDark } from "./styles";
+import { focusRingOnHero } from "./styles";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
@@ -52,7 +52,7 @@ function applyTheme(theme: Theme) {
 }
 
 /**
- * Light/dark switch for the dark navbar. Follows the system until clicked, then remembers the choice.
+ * Light/dark switch for the navbar on the hero. Follows the system until clicked, then remembers the choice.
  * The server and the first client render show a neutral icon; the real state appears after hydration.
  */
 export function ThemeToggle() {
@@ -80,7 +80,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={theme === null ? "Switch theme" : themeToggleLabel(theme)}
-      className={`grid size-8.5 shrink-0 place-items-center rounded-full border border-hero-line/25 bg-white/[0.03] text-hero-fg transition-colors duration-150 hover:border-grad-a hover:bg-grad-a/10 active:bg-grad-a/15 motion-reduce:transition-none sm:size-9 ${focusRingOnDark}`}
+      className={`grid size-8.5 shrink-0 place-items-center rounded-full border border-hero-line/25 bg-hero-chip text-hero-fg transition-colors duration-150 hover:border-grad-a hover:bg-grad-a/10 active:bg-grad-a/15 motion-reduce:transition-none sm:size-9 ${focusRingOnHero}`}
     >
       {theme === null ? <ContrastIcon /> : theme === "dark" ? <SunIcon /> : <MoonIcon />}
     </button>

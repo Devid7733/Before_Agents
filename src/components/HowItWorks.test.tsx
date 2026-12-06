@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AUTOPLAY_STEP_MS } from "@/lib/stepper-autoplay";
 import { HowItWorks } from "./HowItWorks";
 
 afterEach(() => {
@@ -9,7 +10,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const NAMES = ["Pick your setup", "Paste the prompt", "Answer until every doc is READY", "Run START.md"];
+const NAMES = ["Pick your setup", "Paste the prompt", "Answer until every doc is READY", "Add the files, then run START.md"];
 const tabs = () => screen.getAllByRole("tab");
 const key = (el: HTMLElement, k: string) => fireEvent.keyDown(el, { key: k });
 
@@ -133,7 +134,8 @@ describe("HowItWorks tabs", () => {
     }
   });
 
-  it("does not advance by itself", () => {
+  // Without matchMedia (as here) the stepper assumes reduced motion: it behaves as a manual stepper.
+  it("does not advance by itself under reduced motion, and has no Pause button", () => {
     vi.useFakeTimers();
     render(<HowItWorks />);
     act(() => {
@@ -141,6 +143,7 @@ describe("HowItWorks tabs", () => {
     });
     expect(tabs().map((t) => t.getAttribute("aria-selected"))).toEqual(["true", "false", "false", "false"]);
     expect(vi.getTimerCount()).toBe(0);
+    expect(screen.queryByRole("button", { name: /^(Pause|Play) steps$/ })).toBeNull();
   });
 });
 
@@ -157,5 +160,377 @@ describe("HowItWorks section", () => {
     const link = within(container).getByRole("link", { name: "Start setup" });
     expect(link.getAttribute("href")).toBe("#setup");
     expect(screen.getByText("Free and open source. Runs entirely in your browser.")).toBeTruthy();
+  });
+});
+
+/* ───────── Autoplay ───────── */
+
+class FakeIntersectionObserver {
+  static instances: FakeIntersectionObserver[] = [];
+  observe = vi.fn();
+  disconnect = vi.fn();
+  unobserve = vi.fn();
+  takeRecords = vi.fn(() => []);
+  constructor(public callback: (entries: { isIntersecting: boolean }[]) => void) {
+    FakeIntersectionObserver.instances.push(this);
+  }
+  fire(isIntersecting: boolean) {
+    this.callback([{ isIntersecting }]);
+  }
+}
+
+function mockMatchMedia(matches: boolean) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: vi.fn(() => ({ matches, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+  });
+}
+
+let visibility = "visible";
+const setVisibility = (value: "visible" | "hidden") => {
+  visibility = value;
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+};
+
+const advance = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+const selected = () => tabs().findIndex((t) => t.getAttribute("aria-selected") === "true");
+const control = () => screen.getByRole("button", { name: /^(Pause|Play) steps$/ });
+const frame = () => screen.getAllByRole("tabpanel", { hidden: true })[0].parentElement as HTMLElement;
+const observer = () => FakeIntersectionObserver.instances[FakeIntersectionObserver.instances.length - 1];
+const pointer = (el: Element, type: "pointerEnter" | "pointerLeave", pointerType = "mouse") =>
+  act(() => {
+    fireEvent[type](el, { pointerType });
+  });
+const focus = (el: HTMLElement) => act(() => el.focus());
+const blur = (el: HTMLElement) => act(() => el.blur());
+
+/** Renders with motion allowed and the section on screen, so the first step's clock is running. */
+function renderPlaying(ui = <HowItWorks />) {
+  const result = render(ui);
+  act(() => observer().fire(true));
+  return result;
+}
+
+describe("HowItWorks autoplay", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    visibility = "visible";
+    FakeIntersectionObserver.instances = [];
+    mockMatchMedia(false);
+    Object.defineProperty(globalThis, "IntersectionObserver", {
+      configurable: true,
+      writable: true,
+      value: FakeIntersectionObserver,
+    });
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+  });
+
+  afterEach(() => {
+    cleanup();
+    Reflect.deleteProperty(window, "matchMedia");
+    Reflect.deleteProperty(globalThis, "IntersectionObserver");
+    Reflect.deleteProperty(document, "visibilityState");
+    vi.restoreAllMocks();
+  });
+
+  it("shows a Pause button before the tablist when motion is allowed", () => {
+    render(<HowItWorks />);
+    const button = control();
+    expect(button.getAttribute("aria-label")).toBe("Pause steps");
+    expect(button.textContent).toBe("Pause");
+    const list = screen.getByRole("tablist");
+    expect(button.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("advances the selected step every 5000 ms", () => {
+    renderPlaying();
+    expect(AUTOPLAY_STEP_MS).toBe(5000);
+    advance(4999);
+    expect(selected()).toBe(0);
+    advance(1);
+    expect(selected()).toBe(1);
+    advance(4999);
+    expect(selected()).toBe(1);
+    advance(1);
+    expect(selected()).toBe(2);
+  });
+
+  it("wraps from step 4 to step 1", () => {
+    renderPlaying();
+    for (const expected of [1, 2, 3, 0]) {
+      advance(5000);
+      expect(selected()).toBe(expected);
+    }
+  });
+
+  it("does not advance before the section is reported on screen", () => {
+    render(<HowItWorks />);
+    expect(vi.getTimerCount()).toBe(0);
+    advance(30_000);
+    expect(selected()).toBe(0);
+    act(() => observer().fire(true));
+    advance(5000);
+    expect(selected()).toBe(1);
+  });
+
+  it("observes the section and stops advancing when it scrolls off screen", () => {
+    const { container } = renderPlaying();
+    expect(observer().observe).toHaveBeenCalledWith(container.querySelector("section#how-it-works"));
+    advance(2000);
+    act(() => observer().fire(false));
+    advance(30_000);
+    expect(selected()).toBe(0);
+    act(() => observer().fire(true));
+    advance(2999);
+    expect(selected()).toBe(0);
+    advance(1);
+    expect(selected()).toBe(1);
+  });
+
+  it("treats the section as visible when IntersectionObserver does not exist", () => {
+    Reflect.deleteProperty(globalThis, "IntersectionObserver");
+    render(<HowItWorks />);
+    advance(5000);
+    expect(selected()).toBe(1);
+  });
+
+  it("holds while a mouse is over the tablist and resumes with the remaining time", () => {
+    renderPlaying();
+    advance(2000);
+    pointer(screen.getByRole("tablist"), "pointerEnter");
+    expect(vi.getTimerCount()).toBe(0);
+    advance(30_000);
+    expect(selected()).toBe(0);
+    pointer(screen.getByRole("tablist"), "pointerLeave");
+    advance(2999);
+    expect(selected()).toBe(0);
+    advance(1);
+    expect(selected()).toBe(1);
+  });
+
+  it("holds while the pointer is over the illustration frame, and a pen counts as a pointer", () => {
+    renderPlaying();
+    pointer(frame(), "pointerEnter", "pen");
+    advance(30_000);
+    expect(selected()).toBe(0);
+    pointer(frame(), "pointerLeave");
+    advance(5000);
+    expect(selected()).toBe(1);
+  });
+
+  it("does not hold for a touch pointer", () => {
+    renderPlaying();
+    pointer(screen.getByRole("tablist"), "pointerEnter", "touch");
+    pointer(frame(), "pointerEnter", "touch");
+    advance(5000);
+    expect(selected()).toBe(1);
+  });
+
+  it("holds while focus is inside the section and resumes when it leaves", () => {
+    renderPlaying(
+      <>
+        <HowItWorks />
+        <button type="button">Outside</button>
+      </>,
+    );
+    advance(1000);
+    focus(tabs()[0]);
+    advance(30_000);
+    expect(selected()).toBe(0);
+    // Moving focus between two controls of the section keeps the hold.
+    focus(frame().querySelector('[role="tabpanel"]:not([hidden])') as HTMLElement);
+    advance(30_000);
+    expect(selected()).toBe(0);
+    focus(screen.getByRole("button", { name: "Outside" }));
+    advance(3999);
+    expect(selected()).toBe(0);
+    advance(1);
+    expect(selected()).toBe(1);
+  });
+
+  it("resumes when focus is blurred to nothing", () => {
+    renderPlaying();
+    focus(tabs()[0]);
+    advance(10_000);
+    expect(selected()).toBe(0);
+    blur(tabs()[0]);
+    advance(5000);
+    expect(selected()).toBe(1);
+  });
+
+  it("does not hold when the Pause button is focused, and releases a hold when focus moves onto it", () => {
+    renderPlaying();
+    focus(control());
+    advance(5000);
+    expect(selected()).toBe(1);
+    focus(tabs()[1]);
+    advance(30_000);
+    expect(selected()).toBe(1);
+    focus(control());
+    advance(5000);
+    expect(selected()).toBe(2);
+  });
+
+  it("toggles the Pause / Play label and runs no timers while paused", () => {
+    renderPlaying();
+    advance(1000);
+    fireEvent.click(control());
+    expect(control().getAttribute("aria-label")).toBe("Play steps");
+    expect(control().textContent).toBe("Play");
+    expect(vi.getTimerCount()).toBe(0);
+    advance(30_000);
+    expect(selected()).toBe(0);
+    fireEvent.click(control());
+    expect(control().getAttribute("aria-label")).toBe("Pause steps");
+    expect(control().textContent).toBe("Pause");
+    // 1000 ms were already spent before the pause.
+    advance(3999);
+    expect(selected()).toBe(0);
+    advance(1);
+    expect(selected()).toBe(1);
+  });
+
+  it("stops for good after a tab click, and Play resumes from the clicked step", () => {
+    renderPlaying();
+    fireEvent.click(tabs()[2]);
+    expect(selected()).toBe(2);
+    expect(control().getAttribute("aria-label")).toBe("Play steps");
+    advance(30_000);
+    expect(selected()).toBe(2);
+    fireEvent.click(control());
+    advance(5000);
+    expect(selected()).toBe(3);
+  });
+
+  it.each([
+    ["ArrowDown", 1],
+    ["ArrowRight", 1],
+    ["ArrowUp", 3],
+    ["ArrowLeft", 3],
+    ["Home", 0],
+    ["End", 3],
+  ])("stops for good after %s on a tab, and Play resumes", (k, expected) => {
+    renderPlaying();
+    key(tabs()[0], k);
+    expect(selected()).toBe(expected);
+    expect(control().getAttribute("aria-label")).toBe("Play steps");
+    advance(30_000);
+    expect(selected()).toBe(expected);
+    // A real click on Play moves focus to the button, which releases the focus hold the key press set.
+    focus(control());
+    fireEvent.click(control());
+    advance(5000);
+    expect(selected()).toBe((expected + 1) % 4);
+  });
+
+  it("ignores keys that are not navigation keys", () => {
+    renderPlaying();
+    key(tabs()[0], "a");
+    expect(control().getAttribute("aria-label")).toBe("Pause steps");
+    advance(5000);
+    expect(selected()).toBe(1);
+  });
+
+  it("holds while the document is hidden and resumes when it is visible again", () => {
+    renderPlaying();
+    advance(2000);
+    setVisibility("hidden");
+    expect(vi.getTimerCount()).toBe(0);
+    advance(30_000);
+    expect(selected()).toBe(0);
+    setVisibility("visible");
+    advance(2999);
+    expect(selected()).toBe(0);
+    advance(1);
+    expect(selected()).toBe(1);
+  });
+
+  it("does not start while the document is already hidden at mount", () => {
+    visibility = "hidden";
+    renderPlaying();
+    advance(30_000);
+    expect(selected()).toBe(0);
+    setVisibility("visible");
+    advance(5000);
+    expect(selected()).toBe(1);
+  });
+
+  it("does not move focus when it advances", () => {
+    renderPlaying(
+      <>
+        <HowItWorks />
+        <button type="button">Outside</button>
+      </>,
+    );
+    const outside = screen.getByRole("button", { name: "Outside" });
+    expect(document.activeElement).toBe(document.body);
+    advance(5000);
+    expect(selected()).toBe(1);
+    expect(document.activeElement).toBe(document.body);
+    focus(outside);
+    advance(5000);
+    expect(selected()).toBe(2);
+    expect(document.activeElement).toBe(outside);
+  });
+
+  describe("progress ring", () => {
+    const ring = (tab: HTMLElement) => tab.querySelector('span[aria-hidden="true"] > svg[aria-hidden="true"]');
+
+    it("is a decorative svg inside the active number circle only while playing", () => {
+      renderPlaying();
+      expect(ring(tabs()[0])).not.toBeNull();
+      tabs().slice(1).forEach((t) => expect(ring(t)).toBeNull());
+      advance(5000);
+      expect(ring(tabs()[0])).toBeNull();
+      expect(ring(tabs()[1])).not.toBeNull();
+      fireEvent.click(control());
+      expect(ring(tabs()[1])).toBeNull();
+      fireEvent.click(control());
+      expect(ring(tabs()[1])).not.toBeNull();
+    });
+
+    it("is gone once the user picks a step", () => {
+      renderPlaying();
+      fireEvent.click(tabs()[2]);
+      tabs().forEach((t) => expect(ring(t)).toBeNull());
+    });
+  });
+
+  it("with reduced motion has no timers, no Pause button and no ring", () => {
+    mockMatchMedia(true);
+    renderPlaying();
+    expect(vi.getTimerCount()).toBe(0);
+    advance(30_000);
+    expect(selected()).toBe(0);
+    expect(screen.queryByRole("button", { name: /^(Pause|Play) steps$/ })).toBeNull();
+    expect(tabs()[0].querySelector("svg")).toBeNull();
+  });
+
+  it("on unmount clears the timer, disconnects the observer and removes the visibilitychange listener", () => {
+    const removeSpy = vi.spyOn(document, "removeEventListener");
+    const { unmount } = renderPlaying();
+    const io = observer();
+    expect(vi.getTimerCount()).toBe(1);
+    expect(io.disconnect).not.toHaveBeenCalled();
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(io.disconnect).toHaveBeenCalled();
+    expect(removeSpy).toHaveBeenCalledWith("visibilitychange", expect.any(Function));
+  });
+
+  it("keeps one timer at a time through holds and steps", () => {
+    renderPlaying();
+    expect(vi.getTimerCount()).toBe(1);
+    pointer(screen.getByRole("tablist"), "pointerEnter");
+    pointer(screen.getByRole("tablist"), "pointerLeave");
+    expect(vi.getTimerCount()).toBe(1);
+    advance(5000);
+    expect(vi.getTimerCount()).toBe(1);
   });
 });

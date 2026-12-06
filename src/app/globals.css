@@ -17,37 +17,80 @@
   color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
-  /* Teal accent: 5.4:1 on white. --on-accent is the text color on an accent fill. */
-  --accent: #0f766e;
+  /* Blue accent (palette P2): 5.5:1 on white, 4.9:1 on --accent-soft. --on-accent is the text color
+     on an accent fill (5.5:1). */
+  --accent: #2b63cf;
   --on-accent: #ffffff;
 
-  /* Dark hero surface: the same in both themes. Ratios are against --hero-bg. */
-  --hero-bg: #0b1222;
-  --hero-strip: #070b15;
-  --hero-fg: #f4f7fb; /* 17.4:1 */
-  --hero-lede: #b4c0d3; /* 10.3:1 */
-  --hero-ring: #8fb8ff; /* 9.0:1, focus ring on dark */
-  --hero-line: #94b2dc; /* grid and borders, always at low alpha */
-  --grad-a: #2dd4bf; /* headline gradient start: 10.3:1 */
-  --grad-b: #8fb8ff; /* headline gradient end: 9.0:1 */
-  --on-grad: #052522; /* text on teal or the gradient: >= 7.8:1 */
+  /* Hero surface (both heroes and the site header over them): soft blue-white in the light theme, navy
+     in the dark theme. Each token is light-dark(light, dark), which follows color-scheme, so data-theme,
+     the system preference and the no-flash head script all switch it. Light ratios are against the
+     darkest spot behind the headline (--hero-bg under glow 1 and a grid line, #c7d9f9); dark ones
+     against --hero-bg. */
+  --hero-bg: light-dark(#e8effd, #0a1430);
+  /* Where the hero starts fading into the page: near-white in light (no band), still navy in dark. */
+  --hero-bg-end: light-dark(#f7f9ff, #0a1430);
+  --hero-strip: light-dark(#dde7fb, #060d22);
+  --hero-fg: light-dark(#0b1a3d, #f5f8ff); /* 12.0:1 / 17.1:1 */
+  --hero-lede: light-dark(#3d4a66, #b8c5e2); /* 6.2:1 / 10.5:1 */
+  --hero-ring: light-dark(#2b63cf, #a5c8ff); /* focus ring: 3.9:1 / 10.6:1 */
+  --hero-line: light-dark(#3b6ac8, #9db4e6); /* borders on the hero, always at low alpha */
+  --hero-grid: light-dark(rgb(43 99 207 / 0.07), color-mix(in srgb, #9db4e6 7.5%, transparent));
+  --hero-tile: light-dark(rgb(43 99 207 / 0.035), color-mix(in srgb, #9db4e6 3.5%, transparent));
+  /* Headline gradient. Light: 6.9:1 and 4.7:1; dark: 7.1:1 (5.6:1 at the brightest glow) and 10.6:1. */
+  --grad-a: light-dark(#1e3a9c, #60a5fa);
+  --grad-b: light-dark(#1c53cb, #a5c8ff);
+  /* Hero glows: blue at the headline, sky and indigo low on either side. */
+  --hero-glow-1: light-dark(rgb(59 130 246 / 0.12), rgb(47 107 216 / 0.24));
+  --hero-glow-2: light-dark(rgb(56 189 248 / 0.12), rgb(56 189 248 / 0.09));
+  --hero-glow-3: light-dark(rgb(99 102 241 / 0.1), rgb(99 102 241 / 0.1));
+  /* Header controls on the hero: the GitHub pill and theme toggle fill, and link/button hover and press. */
+  --hero-chip: light-dark(rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.03));
+  --hero-hover: light-dark(rgb(43 99 207 / 0.08), rgb(255 255 255 / 0.06));
+  --hero-press: light-dark(rgb(43 99 207 / 0.14), rgb(255 255 255 / 0.1));
+  /* Filled actions (hero CTA, Send, Copy prompt, brand mark): white on blue, 5.5:1, in both themes. */
+  --hero-action: #2b63cf;
+  --on-hero-action: #ffffff;
 
-  /* Editor scene and the prompt preview window (dark in both themes). */
-  --ed-bg: #0f1727;
-  --ed-side: #0c1321;
-  --ed-chrome: #0a101d;
-  --ed-raised: #18233a;
-  --ed-text: #c8d3e2; /* 11.6:1 on --ed-bg */
-  --ed-strong: #e6edf7;
-  --ed-muted: #93a2b8; /* 6.9:1 */
-  --ed-dim: #74839a; /* line numbers: 4.6:1 */
-  --ed-h: #5eead4;
+  /* Editor scene and the prompt preview window: dark in both themes. Ratios are against --ed-bg. */
+  --ed-line: #9db4e6; /* borders, always at low alpha */
+  --ed-ring: #a5c8ff; /* focus ring: 10.6:1 */
+  --ed-accent: #60a5fa; /* active tab, dots, caret, focus glow */
+  --ed-ink: #0a1430; /* pointer outline */
+  /* How the windows sit on the page: a crisp dark edge and a cool shadow on the light page; a navy edge,
+     shadow and blue glow on the dark page. Hero/How it works window, then the prompt preview. */
+  --ed-edge: light-dark(rgb(8 16 31 / 0.88), rgb(2 6 23 / 0.5));
+  --ed-drop: light-dark(rgb(30 58 128 / 0.3), rgb(2 6 23 / 0.5));
+  --ed-glow: light-dark(rgb(43 99 207 / 0.24), color-mix(in srgb, #60a5fa 22%, transparent));
+  --ed-preview-edge: light-dark(rgb(8 16 31 / 0.88), transparent);
+  --ed-preview-drop: light-dark(rgb(30 58 128 / 0.34), rgb(2 6 23 / 0.6));
+
+  /* Shadow colours below the hero: cool blue in light, the original navy in dark. Illustration cards,
+     the prompt step panels, and the How it works frame. */
+  --card-shadow: light-dark(rgb(30 58 128 / 0.3), rgb(2 6 23 / 0.35));
+  --panel-shadow: light-dark(rgb(30 58 128 / 0.3), rgb(2 6 23 / 0.45));
+  --frame-shadow: light-dark(rgb(30 58 128 / 0.4), rgb(2 6 23 / 0.45));
+
+  --ed-bg: #0d1730;
+  --ed-side: #0b1429;
+  --ed-chrome: #08101f;
+  --ed-raised: #17234a;
+  --ed-text: #c8d4ea; /* 11.9:1 on --ed-bg */
+  --ed-strong: #e8eefb;
+  --ed-muted: #93a3c2; /* 7.0:1 */
+  --ed-dim: #74849f; /* line numbers: 4.7:1 */
+  --ed-h: #93c5fd;
   --ed-code: #f5c97a;
-  --ed-quote: #a9b8cc;
-  --ed-file: #8fb8ff;
+  --ed-quote: #a9b8d4;
+  --ed-file: #7cc4ff;
 
   /* Height of the site header (strip + nav). Heroes slide under it so their grid and glow show through. */
   --site-header-h: 5.5rem;
+
+  /* 1 stops the hero's grid and glows where the fade starts (dark: below it the page shows); 0 lets them
+     run to the bottom of the hero (light: the surface is already near-white there, and a stop would show
+     as a seam). Not a colour, so it is set per theme below instead of with light-dark(). */
+  --hero-fx-clip: 0;
 }
 
 @media (width >= 40rem) {
@@ -56,13 +99,16 @@
   }
 }
 
-/* Dark tokens: the hero and editor surfaces above stay dark in both themes. */
+/* Dark tokens. The light-dark() tokens above switch through color-scheme, set here too; the editor
+   tokens stay dark in both themes. */
+/* Dark accent: 8.2:1 on #0a0a0a, 7.4:1 on --accent-soft; --on-accent on it 7.6:1. */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --background: #0a0a0a;
   --foreground: #ededed;
-  --accent: #2dd4bf;
-  --on-accent: #042f2e;
+  --accent: #6ea8fe;
+  --on-accent: #06142e;
+  --hero-fx-clip: 1;
 }
 
 :root[data-theme="light"] {
@@ -74,8 +120,9 @@
     color-scheme: dark;
     --background: #0a0a0a;
     --foreground: #ededed;
-    --accent: #2dd4bf;
-    --on-accent: #042f2e;
+    --accent: #6ea8fe;
+    --on-accent: #06142e;
+    --hero-fx-clip: 1;
   }
 }
 
@@ -98,8 +145,49 @@
   --color-hero-line: var(--hero-line);
   --color-grad-a: var(--grad-a);
   --color-grad-b: var(--grad-b);
-  --color-on-grad: var(--on-grad);
+  --color-hero-chip: var(--hero-chip);
+  --color-hero-hover: var(--hero-hover);
+  --color-hero-press: var(--hero-press);
+  --color-hero-action: var(--hero-action);
+  --color-on-hero-action: var(--on-hero-action);
 
+  /* Hover in the brand colour (cards, option cards, outlined buttons, links), never the only cue for
+     state. accent-faint is a lighter tint than accent-soft (selected); accent-line is the hover edge:
+     3.2:1 or more on white, the band and accent-faint in light, 4.8:1 in dark. Accent text on
+     accent-faint: 5.2:1 light, 7.9:1 dark. */
+  --color-accent-faint: color-mix(in srgb, var(--accent) 4%, var(--background));
+  --color-accent-line: color-mix(in srgb, var(--accent) 75%, var(--background));
+
+  /* Below the hero. Each is light-dark(light, dark); the dark side is exactly the value used before the
+     light theme was reworked. Control edges (radio cards, notes, outlined buttons) are 3.5:1 on white
+     and 3.3:1 on --color-band in light (WCAG 1.4.11). */
+  --color-control-line: light-dark(#7d8aa3, color-mix(in oklab, var(--foreground) 15%, transparent));
+  /* Setup workspace card: its edge (3.5:1 on white and 3.3:1 on the band in light; 3.3:1 on the dark
+     page) and the tint of its side column (notes, summary, files, Generate). */
+  --color-workspace-line: light-dark(#7d8aa3, #5b6475);
+  --color-workspace-aside: light-dark(#f6f8fd, color-mix(in oklab, var(--foreground) 2.5%, transparent));
+  /* Edges of raised cards and panels (decorative: the content inside identifies them). Shadow colours
+     are --card-shadow and friends in :root. */
+  --color-card-line: light-dark(#d3dbea, color-mix(in oklab, var(--foreground) 10%, transparent));
+  --color-illustration-line: light-dark(#cbd4e6, color-mix(in oklab, var(--foreground) 12%, transparent));
+  --color-panel-line: light-dark(#cdd6e7, color-mix(in oklab, var(--foreground) 15%, transparent));
+  /* Alternating section bands: a very light blue tint in light; none in dark. */
+  --color-band: light-dark(#f4f7fd, transparent);
+  --color-band-line: light-dark(#e1e8f4, transparent);
+  /* How it works illustration frame. */
+  --color-frame-line: light-dark(#d0daee, color-mix(in oklab, var(--foreground) 10%, transparent));
+  --color-frame-from: light-dark(#e4ecfc, color-mix(in srgb, var(--accent) 9%, var(--background)));
+  --color-frame-to: light-dark(#edf2fd, color-mix(in oklab, var(--foreground) 2%, transparent));
+  --color-frame-panel: light-dark(#f5f8fe, color-mix(in oklab, var(--background) 70%, transparent));
+  --color-frame-panel-line: light-dark(#d9e1f1, color-mix(in oklab, var(--foreground) 10%, transparent));
+  /* Footer wordmark: decorative, a faint blue fading down in light, a faint grey in dark. */
+  --color-wordmark-from: light-dark(rgb(43 99 207 / 0.15), color-mix(in oklab, var(--foreground) 7.5%, transparent));
+  --color-wordmark-to: light-dark(rgb(43 99 207 / 0.015), color-mix(in oklab, var(--foreground) 1%, transparent));
+
+  --color-ed-line: var(--ed-line);
+  --color-ed-ring: var(--ed-ring);
+  --color-ed-accent: var(--ed-accent);
+  --color-ed-ink: var(--ed-ink);
   --color-ed-bg: var(--ed-bg);
   --color-ed-side: var(--ed-side);
   --color-ed-chrome: var(--ed-chrome);
@@ -137,6 +225,8 @@
   --animate-scene-pulse: scene-pulse 1.2s ease-in-out infinite;
   --animate-scene-pulse-fast: scene-pulse 0.8s ease-in-out infinite;
   --animate-scene-blink: scene-blink 1s steps(1) infinite;
+  /* How it works: the active step's progress ring (duration and start set inline from the timer). */
+  --animate-step-ring: step-ring 5s linear both;
 
   @keyframes scene-enter {
     from {
@@ -158,6 +248,14 @@
       opacity: 0;
     }
   }
+  @keyframes step-ring {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
 }
 
 body {
@@ -167,7 +265,8 @@ body {
 }
 
 @layer components {
-  /* Site header: navy on its own (e.g. the 404 page); transparent over a hero, which slides under it. */
+  /* Site header: the hero colour on its own (e.g. the 404 page); transparent over a hero, which slides
+     under it. */
   .site-header {
     background-color: var(--hero-bg);
   }
@@ -175,7 +274,8 @@ body {
     background-color: transparent;
   }
 
-  /* Dark hero: navy with a faint square grid and soft glows. It starts under the site header. */
+  /* Hero: blue-white (light) or navy (dark) with a faint square grid and soft glows. It starts under the
+     site header. */
   .hero-surface {
     --fade: 0px;
     position: relative;
@@ -190,29 +290,40 @@ body {
   .hero-surface::after {
     content: "";
     position: absolute;
-    inset: 0 0 var(--fade) 0;
+    inset: 0 0 calc(var(--fade) * var(--hero-fx-clip)) 0;
     pointer-events: none;
   }
   /* Grid lines sit on 64px steps from the centre line, so the lit tiles can be placed with calc(50% + n*64px). */
   .hero-surface::before {
     z-index: -2;
     background-image:
-      linear-gradient(rgb(148 178 220 / 0.075) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(148 178 220 / 0.075) 1px, transparent 1px);
+      linear-gradient(var(--hero-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--hero-grid) 1px, transparent 1px);
     background-size: 64px 64px;
     background-position: calc(50% + 32px) -1px;
     mask-image: radial-gradient(ellipse 62% 70% at 50% 28%, #000 35%, transparent 100%);
   }
   .hero-surface::after {
     z-index: -1;
+    /* Light: the glows run to the bottom and fade out over the fade zone, so the hero's edge shows no
+       seam. Dark has no mask (rules below): its glows stop at the fade, exactly as before. */
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent 100%);
     background:
-      radial-gradient(560px 300px at 50% 190px, rgb(45 212 191 / 0.14), transparent 70%),
-      radial-gradient(620px 420px at 82% 72%, rgb(56 189 248 / 0.11), transparent 70%),
-      radial-gradient(560px 420px at 16% 78%, rgb(99 102 241 / 0.1), transparent 70%);
+      radial-gradient(560px 300px at 50% 190px, var(--hero-glow-1), transparent 70%),
+      radial-gradient(620px 420px at 82% 72%, var(--hero-glow-2), transparent 70%),
+      radial-gradient(560px 420px at 16% 78%, var(--hero-glow-3), transparent 70%);
+  }
+  :root[data-theme="dark"] .hero-surface::after {
+    mask-image: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .hero-surface::after {
+      mask-image: none;
+    }
   }
   .hero-tiles {
     position: absolute;
-    inset: 0 0 var(--fade) 0;
+    inset: 0 0 calc(var(--fade) * var(--hero-fx-clip)) 0;
     z-index: -1;
     pointer-events: none;
     mask-image: radial-gradient(ellipse 62% 70% at 50% 28%, #000 35%, transparent 100%);
@@ -222,20 +333,22 @@ body {
     width: 63px;
     height: 63px;
     border-radius: 2px;
-    background: rgb(148 178 220 / 0.035);
+    background: var(--hero-tile);
   }
-  /* The bottom of the hero fades into the page, which follows light/dark. */
+  /* The bottom of the hero fades into the page. Dark: solid navy, then a fade behind the editor window
+     (the window straddles it). Light: --hero-bg eases to near-white --hero-bg-end, so there is no band
+     and the window sits on the light surface. */
   .hero-straddle {
     background: linear-gradient(
       to bottom,
       var(--hero-bg) 0,
-      var(--hero-bg) calc(100% - var(--fade)),
-      color-mix(in srgb, var(--hero-bg) 55%, var(--background)) calc(100% - var(--fade) * 0.45),
+      var(--hero-bg-end) calc(100% - var(--fade)),
+      color-mix(in srgb, var(--hero-bg-end) 55%, var(--background)) calc(100% - var(--fade) * 0.45),
       var(--background) 100%
     );
   }
 
-  /* Gradient text for the headline's first line (teal to periwinkle). */
+  /* Gradient text for the headline's first line (deep to brighter blue in light, blue to light blue in dark). */
   .text-gradient {
     background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
     -webkit-background-clip: text;
@@ -247,6 +360,14 @@ body {
   .scene-paused,
   .scene-paused * {
     animation-play-state: paused !important;
+  }
+}
+
+/* In-page anchors (nav, hero and How it works CTAs, footer) scroll smoothly; reduced motion keeps the
+   instant jump. <html data-scroll-behavior="smooth"> in layout.tsx keeps Next.js route changes instant. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
   }
 }
 

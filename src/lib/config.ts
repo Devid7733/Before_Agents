@@ -58,13 +58,13 @@ export const PASTE_TARGET_STEPS: Record<PasteTarget, readonly string[]> = {
   chatbot: [
     "Paste the prompt into an AI chat: a new chat, or one where you've already discussed the project.",
     "Answer its questions until all six docs are `READY`, then tell it to proceed.",
-    "Save `START.md` and the `docs/` files it prints into your repository.",
+    "Save the files it prints into your project: `START.md` in the root, and the six docs in a `docs/` folder.",
     "Ask your coding agent to execute `START.md`.",
   ],
   "coding-agent": [
     "Paste the prompt as the first message to your coding agent, in your repository.",
     "Answer its questions until all six docs are `READY`, then tell it to proceed.",
-    "It writes `START.md` and the `docs/` files, then stops for your review.",
+    "It writes `START.md` to your project root and the six docs to `docs/`, then stops for your review.",
     "Ask it to execute `START.md`.",
   ],
 };

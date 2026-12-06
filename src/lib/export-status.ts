@@ -27,6 +27,19 @@ export function copyStatus(result: ExportResult, selected: boolean): ExportStatu
   return status(selected ? "copy_selected" : "copy_manual");
 }
 
+/** Messages for the Contact section's "Copy email" button (the same kinds as copying the prompt). */
+export const EMAIL_COPY_MESSAGES: Record<"copied" | "copy_selected" | "copy_manual", string> = {
+  copied: "Copied",
+  copy_selected: "Couldn't copy automatically. The email address is selected: press Ctrl+C (⌘C on Mac) to copy it.",
+  copy_manual: "Couldn't copy automatically. Select the email address and copy it manually.",
+};
+
+/** Status after copying the contact email. `selected` = the fallback managed to select the address. */
+export function emailCopyStatus(result: ExportResult, selected: boolean): ExportStatus {
+  const kind = result.ok ? "copied" : selected ? "copy_selected" : "copy_manual";
+  return { kind, message: EMAIL_COPY_MESSAGES[kind] };
+}
+
 /** Status after a download attempt; `null` on success (the browser shows its own download UI). */
 export function downloadStatus(result: ExportResult): ExportStatus | null {
   return result.ok ? null : status("download_failed");

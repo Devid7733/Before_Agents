@@ -13,7 +13,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // The inline script may set data-theme on <html> before React hydrates, hence suppressHydrationWarning.
-    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+    // data-scroll-behavior="smooth": globals.css smooth-scrolls in-page anchors (unless reduced motion);
+    // this tells Next.js to keep route changes instant (node_modules/next/dist/docs/messages/missing-data-scroll-behavior.md).
+    <html lang="en" className="h-full antialiased" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* Applies a stored light/dark choice before first paint (no flash on the static export). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
