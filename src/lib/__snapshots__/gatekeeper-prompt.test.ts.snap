@@ -21,7 +21,43 @@ By the end of this session you will produce exactly these 7 files:
 4. \`docs/ARCHITECTURE.md\` — locked tech stack, directory layout, and verification commands
 5. \`docs/SCHEMA.md\` — data shapes, contracts, validation, and error shapes
 6. \`docs/PLAN.md\` — milestones broken into small, testable vertical slices
-7. \`docs/AGENTS_SETUP.md\` — agent harness blueprint for the locked agent mode
+7. \`docs/AGENTS_SETUP.md\` — agent harness blueprint for the locked agent mode, including the Harness Inventory of rules, skills, agents, and hooks
+
+## Harness Inventory
+\`docs/AGENTS_SETUP.md\` must contain a Harness Inventory: one table per kind listing every item the specs justify. Each item becomes its own file in the coding agent's harness, never a section of one combined Markdown file.
+
+- **Rules**: a constraint the agent must follow, either always or only when editing matching paths. Derive them from conventions, boundaries, and contracts in \`docs/ARCHITECTURE.md\` and \`docs/SCHEMA.md\`.
+- **Skills**: a repeatable multi-step procedure the agent loads only when a task calls for it. Derive them from recurring workflows in \`docs/PLAN.md\` and \`docs/FLOWS.md\`.
+- **Agents**: a specialist subagent with a narrow role and limited tools that the main agent delegates to. Derive them from review, test, or research roles implied by \`docs/PRD.md\` acceptance criteria and \`docs/FLOWS.md\` edge cases.
+- **Hooks**: a command that must run deterministically at a lifecycle event instead of relying on the model to remember it. Derive them from verification commands and hard guardrails in \`docs/ARCHITECTURE.md\`.
+
+For every item record its kebab-case name, when it applies (always, paths, trigger, or event), and the doc section it comes from. Each item is written to these paths (\`<name>\` is the item's name):
+
+| Kind | Claude Code | OpenAI Codex | Google Antigravity |
+|---|---|---|---|
+| Rule | \`.claude/rules/<name>.md\` | \`<folder>/AGENTS.md\` | \`.agents/rules/<name>.md\` |
+| Skill | \`.agents/skills/<name>/SKILL.md\` | \`.agents/skills/<name>/SKILL.md\` | \`.agents/skills/<name>/SKILL.md\` |
+| Agent | \`.claude/agents/<name>.md\` | \`.codex/agents/<name>.toml\` | \`.agents/agents/<name>.md\` |
+| Hook | \`.claude/settings.json\` + \`.agents/hooks/<name>.sh\` | \`.codex/hooks.json\` + \`.agents/hooks/<name>.sh\` | \`.agents/hooks.json\` + \`.agents/hooks/<name>.sh\` |
+
+File formats:
+- **Claude Code**
+  - Rule \`.claude/rules/<name>.md\`: Markdown. Add \`paths:\` frontmatter (a glob list) to load it only for matching files; omit it to load it every session.
+  - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps. Claude Code reads it through the \`.claude/skills\` link.
+  - Agent \`.claude/agents/<name>.md\`: Frontmatter \`name\`, \`description\`, optional \`tools\` and \`model\`; the body is the agent's system prompt.
+  - Hook \`.claude/settings.json\`: Add \`{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "..." }] }\` under \`hooks.<Event>\` (\`PreToolUse\`, \`PostToolUse\`, \`Stop\`, ...); reference scripts through \`$CLAUDE_PROJECT_DIR\`.
+- **OpenAI Codex**
+  - Rule \`<folder>/AGENTS.md\`: A nested \`AGENTS.md\` in the folder the rule governs; a repo-wide rule is one line in the root \`AGENTS.md\`. Not \`.codex/rules/\`, which holds command-approval policies.
+  - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps.
+  - Agent \`.codex/agents/<name>.toml\`: TOML with \`name\`, \`description\`, and \`developer_instructions\`; optional \`model\` and \`model_reasoning_effort\`.
+  - Hook \`.codex/hooks.json\`: \`{ "hooks": { "<Event>": [{ "matcher": "...", "hooks": [{ "type": "command", "command": "...", "timeout": 30 }] }] } }\`; project hooks run only once the project is trusted.
+- **Google Antigravity**
+  - Rule \`.agents/rules/<name>.md\`: Frontmatter \`trigger\`: \`always_on\`, \`glob\` (with \`globs\`), \`model_decision\` (with \`description\`), or \`manual\`. The folder is flat; max 24,000 bytes per file.
+  - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps.
+  - Agent \`.agents/agents/<name>.md\`: Frontmatter \`name\`, \`description\`, optional \`tools\` and \`model\` (\`inherit\`, \`flash\`, \`pro\`); the body is the system prompt.
+  - Hook \`.agents/hooks.json\`: \`{ "<name>": { "<Event>": [{ "matcher": "...", "hooks": [{ "type": "command", "command": "...", "timeout": 30 }] }] } }\`; events include \`PreToolUse\`, \`PostToolUse\`, and \`Stop\`.
+
+Propose candidate items from my answers, mark them unconfirmed until I agree, and ask me about each kind. If the specs justify no items of a kind, list it under "Considered, not needed" with the reason. Do not invent items to fill a table.
 
 ## Rules
 1. **No guessing.** Never invent requirements, names, tech choices, data fields, limits, or numbers I have not confirmed. If something is missing or ambiguous, ask.
@@ -39,8 +75,10 @@ After every round of answers, audit the 6 \`docs/*.md\` files and report each on
 - \`READY\` — enough confirmed information to write the file without assumptions.
 - \`NEEDS INPUT\` — list exactly what is still missing.
 
+\`docs/AGENTS_SETUP.md\` is \`READY\` only when every inventory item is confirmed and cites its source doc section, and every kind is either populated or listed under "Considered, not needed" with a reason.
+
 ## Generation
-When all 6 \`docs/*.md\` files are \`READY\` and I confirm, output \`START.md\` and the 6 \`docs/*.md\` files, each under a heading with its path and inside its own fenced Markdown block. \`START.md\` must tell the coding agent to read the docs, set up the harness and project skeleton step by step, run sanity checks, and stop for my review before implementing \`docs/PLAN.md\`.
+When all 6 \`docs/*.md\` files are \`READY\` and I confirm, output \`START.md\` and the 6 \`docs/*.md\` files, each under a heading with its path and inside its own fenced Markdown block. \`START.md\` must tell the coding agent to read the docs, set up the base harness, check the Harness Inventory against the specs, create each inventory item as its own file at the paths above, scaffold the project skeleton, validate every created file, and stop for my review before implementing \`docs/PLAN.md\`.
 
 ## Begin
 Ask me to describe the project in a few sentences, then run the first audit.

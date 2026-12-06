@@ -64,6 +64,24 @@ describe("buildGatekeeperPrompt — contract", () => {
     expect(prompt).toContain("audit the 6 `docs/*.md` files");
   });
 
+  it("requires a Harness Inventory with one file per item, audited before READY", () => {
+    expect(prompt).toContain("## Harness Inventory");
+    expect(prompt).toContain("Each item becomes its own file");
+    expect(prompt).toContain("Considered, not needed");
+    expect(prompt).toContain("`docs/AGENTS_SETUP.md` is `READY` only when every inventory item is confirmed");
+    expect(prompt).toContain("create each inventory item as its own file");
+  });
+
+  it.each([
+    ["claude", ".claude/agents/<name>.md", ".codex/"],
+    ["codex", ".codex/agents/<name>.toml", ".claude/"],
+    ["antigravity", ".agents/agents/<name>.md", ".codex/"],
+  ] as const)("shows only %s item paths", (agentMode, expected, absent) => {
+    const modePrompt = buildGatekeeperPrompt({ agentMode });
+    expect(modePrompt).toContain(expected);
+    expect(modePrompt).not.toContain(absent);
+  });
+
   it("is deterministic", () => {
     const input = { topology: "backend", agentMode: "codex", projectNotes: "API only" };
     expect(buildGatekeeperPrompt(input)).toBe(buildGatekeeperPrompt({ ...input }));

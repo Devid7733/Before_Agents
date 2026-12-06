@@ -32,6 +32,10 @@ Run `typecheck`, `lint`, and `test` before declaring a slice done; run `build` w
 - Build one small vertical slice at a time from `docs/PLAN.md`; don't scope ahead.
 - Edit skills in `.agents/skills/`, never directly in `.claude/skills/`.
 
+## Harness
+- Skill `handoff` — `.agents/skills/handoff/SKILL.md` (Claude Code via the `.claude/skills` link)
+- Agent `frontend-designer` — UI design, styling, responsive behavior, and accessibility for `src/app/` and `src/components/`: `.claude/agents/frontend-designer.md`, `.codex/agents/frontend-designer.toml`, `.agents/agents/frontend-designer.md` (keep the three in sync)
+
 ## Docs index
 - `docs/PRD.md` — problem, scope, acceptance criteria
 - `docs/FLOWS.md` — user flows, states, edge cases

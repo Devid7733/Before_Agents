@@ -1,0 +1,181 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`snapshots > matches the backend + claude START.md 1`] = `
+"# Project Bootstrap & Setup Guide (\`START.md\`)
+
+Use this file to set up the workspace and agent harness **step by step** before building application features. Do NOT jump straight into implementing features.
+
+## How to Use This File
+Tell your coding agent (Claude Code):
+> Read \`START.md\` and execute Steps 1 through 6 in order. Stop after Step 6 for my review before starting Milestone 1 in \`docs/PLAN.md\`.
+
+---
+
+## Step 1: Read Specs & Harness Blueprint
+- Read \`docs/AGENTS_SETUP.md\` and \`docs/ARCHITECTURE.md\` first, then review \`docs/PRD.md\`, \`docs/FLOWS.md\`, \`docs/SCHEMA.md\`, and \`docs/PLAN.md\`.
+- Note the locked tech stack, folder conventions, and verification commands defined in \`docs/ARCHITECTURE.md\`.
+
+## Step 2: Set Up the Base Harness
+Using \`docs/AGENTS_SETUP.md\`:
+- Create \`AGENTS.md\` (lean repo rules, commands, boundaries, \`docs/\` index, and a one-line index of harness items).
+- Create \`CLAUDE.md\` (imports the repo rules with \`@AGENTS.md\`).
+- Create \`.claude/settings.json\` (Claude Code project settings, permissions, and hooks).
+- Create \`.gitignore\` with build/dependency ignores and local override exclusions (\`CLAUDE.local.md\`, \`.claude/settings.local.json\`).
+
+## Step 3: Analyze the Specs & Confirm the Harness Inventory
+Read the Harness Inventory in \`docs/AGENTS_SETUP.md\`, then check it against the specs, one kind at a time:
+- **Rules** (a constraint the agent must follow, either always or only when editing matching paths): look in conventions, boundaries, and contracts in \`docs/ARCHITECTURE.md\` and \`docs/SCHEMA.md\`.
+- **Skills** (a repeatable multi-step procedure the agent loads only when a task calls for it): look in recurring workflows in \`docs/PLAN.md\` and \`docs/FLOWS.md\`.
+- **Agents** (a specialist subagent with a narrow role and limited tools that the main agent delegates to): look in review, test, or research roles implied by \`docs/PRD.md\` acceptance criteria and \`docs/FLOWS.md\` edge cases.
+- **Hooks** (a command that must run deterministically at a lifecycle event instead of relying on the model to remember it): look in verification commands and hard guardrails in \`docs/ARCHITECTURE.md\`.
+- Each item you will create must have a name, when it applies, and a cited source section. Skip kinds listed under "Considered, not needed".
+- If the specs justify an item the inventory lacks, do NOT create it. List it as a proposed addition in the Step 6 summary.
+
+## Step 4: Create Each Inventory Item as Its Own File
+Write one file per item at these paths (\`<name>\` is the item's name). Never merge items into \`AGENTS.md\` or into one combined Markdown file:
+
+| Kind | Claude Code |
+|---|---|
+| Rule | \`.claude/rules/<name>.md\` |
+| Skill | \`.claude/skills/<name>/SKILL.md\` |
+| Agent | \`.claude/agents/<name>.md\` |
+| Hook | \`.claude/settings.json\` + \`.claude/hooks/<name>.sh\` |
+
+File formats:
+- **Claude Code**
+  - Rule \`.claude/rules/<name>.md\`: Markdown. Add \`paths:\` frontmatter (a glob list) to load it only for matching files; omit it to load it every session.
+  - Skill \`.claude/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps.
+  - Agent \`.claude/agents/<name>.md\`: Frontmatter \`name\`, \`description\`, optional \`tools\` and \`model\`; the body is the agent's system prompt.
+  - Hook \`.claude/settings.json\`: Add \`{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "..." }] }\` under \`hooks.<Event>\` (\`PreToolUse\`, \`PostToolUse\`, \`Stop\`, ...); reference scripts through \`$CLAUDE_PROJECT_DIR\`.
+
+- Write each item's content from its cited spec section, not generic boilerplate.
+- For hooks, add the event entry to the config file and put the command in its own script; keep commands fast and non-interactive.
+- Add one line per item to the \`## Harness\` index in \`AGENTS.md\` (kind, name, path).
+- Do NOT create empty folders or placeholder files for kinds with no items.
+
+## Step 5: Scaffold the Backend Project Skeleton
+Using \`docs/ARCHITECTURE.md\`:
+- Initialize the backend project skeleton (\`src/\`, \`tests/\`) with the locked tech stack, without building full features yet.
+- Keep session logs and progress diaries out of \`docs/\`.
+
+## Step 6: Run Sanity Checks & Pause for Review
+- Run the baseline verification commands from \`docs/ARCHITECTURE.md\`.
+- Validate every harness file: JSON and TOML parse, frontmatter has the required fields, each path matches §5 of \`docs/AGENTS_SETUP.md\`, and each hook script runs once by hand without error.
+- Note any one-time machine-level steps outside the repo.
+- **Stop here and report a concise summary**: a table of created harness items (kind, name, source, files), other created files, proposed inventory additions, and any blockers, so the user can review before starting Milestone 1 in \`docs/PLAN.md\`.
+
+---
+
+## Step 7 (After User Approval): Execute \`docs/PLAN.md\`
+Once the user approves the setup:
+- Read \`docs/PLAN.md\` and build one small, testable vertical slice at a time.
+- Reference \`docs/PRD.md\`, \`docs/FLOWS.md\`, \`docs/SCHEMA.md\`, and \`docs/ARCHITECTURE.md\` as needed for each slice.
+"
+`;
+
+exports[`snapshots > matches the frontend + multi-agent AGENTS_SETUP.md (mirrors this repo's blueprint) 1`] = `
+"# Agent & Harness Setup Blueprint (\`docs/AGENTS_SETUP.md\`)
+
+## 1. Selected Configuration
+- **Project Topology:** Frontend
+- **Target Agent Mode:** Multi-Agent (Claude Code, OpenAI Codex, Google Antigravity)
+
+## 2. Target Directory Structure
+\`\`\`text
+<repo-root>/
+├── START.md
+├── AGENTS.md
+├── CLAUDE.md
+├── .gitignore
+├── src/
+├── public/
+├── docs/
+│   ├── PRD.md
+│   ├── FLOWS.md
+│   ├── ARCHITECTURE.md
+│   ├── SCHEMA.md
+│   ├── PLAN.md
+│   └── AGENTS_SETUP.md
+├── .agents/
+│   └── skills/
+│       └── handoff/
+│           └── SKILL.md
+├── .claude/
+│   ├── skills -> ../.agents/skills
+│   └── settings.json
+└── .codex/
+    └── config.toml
+\`\`\`
+
+Harness Inventory items (§4) add one file each at the paths in §5.
+
+## 3. Base Harness Files
+- \`AGENTS.md\` — lean repo rules, commands, boundaries, \`docs/\` index, and a one-line index of harness items
+- \`CLAUDE.md\` — imports the repo rules with \`@AGENTS.md\`
+- \`.claude/skills -> ../.agents/skills\` — relative symlink to the shared skills
+- \`.claude/settings.json\` — Claude Code project settings, permissions, and hooks
+- \`.codex/config.toml\` — Codex project config
+
+## 4. Harness Inventory
+Every rule, skill, agent, and hook this project needs, derived from the specs. Each row becomes **its own file** (§5); never merge items into \`AGENTS.md\`. Every row cites the doc section that justifies it.
+
+### 4.1 Rules
+A constraint the agent must follow, either always or only when editing matching paths. Derive from conventions, boundaries, and contracts in \`docs/ARCHITECTURE.md\` and \`docs/SCHEMA.md\`.
+
+| Name | Applies to (always / paths) | Source |
+|---|---|---|
+| _TODO_ | _TODO_ | _TODO: doc and section_ |
+
+### 4.2 Skills
+A repeatable multi-step procedure the agent loads only when a task calls for it. Derive from recurring workflows in \`docs/PLAN.md\` and \`docs/FLOWS.md\`.
+
+| Name | When to use | Source |
+|---|---|---|
+| \`handoff\` | Pausing work or passing a slice to another agent | Default (remove if not wanted) |
+| _TODO_ | _TODO_ | _TODO: doc and section_ |
+
+### 4.3 Agents
+A specialist subagent with a narrow role and limited tools that the main agent delegates to. Derive from review, test, or research roles implied by \`docs/PRD.md\` acceptance criteria and \`docs/FLOWS.md\` edge cases.
+
+| Name | Role and tools | Source |
+|---|---|---|
+| _TODO_ | _TODO_ | _TODO: doc and section_ |
+
+### 4.4 Hooks
+A command that must run deterministically at a lifecycle event instead of relying on the model to remember it. Derive from verification commands and hard guardrails in \`docs/ARCHITECTURE.md\`.
+
+| Name | Event and command | Source |
+|---|---|---|
+| _TODO_ | _TODO_ | _TODO: doc and section_ |
+
+### 4.5 Considered, Not Needed
+- _TODO: kind and name, and why the specs do not need it._
+
+## 5. Where Each Item Goes
+\`<name>\` is the row's name. Create only rows listed in §4, and no empty folders or placeholder files.
+
+| Kind | Claude Code | OpenAI Codex | Google Antigravity |
+|---|---|---|---|
+| Rule | \`.claude/rules/<name>.md\` | \`<folder>/AGENTS.md\` | \`.agents/rules/<name>.md\` |
+| Skill | \`.agents/skills/<name>/SKILL.md\` | \`.agents/skills/<name>/SKILL.md\` | \`.agents/skills/<name>/SKILL.md\` |
+| Agent | \`.claude/agents/<name>.md\` | \`.codex/agents/<name>.toml\` | \`.agents/agents/<name>.md\` |
+| Hook | \`.claude/settings.json\` + \`.agents/hooks/<name>.sh\` | \`.codex/hooks.json\` + \`.agents/hooks/<name>.sh\` | \`.agents/hooks.json\` + \`.agents/hooks/<name>.sh\` |
+
+File formats:
+- **Claude Code**
+  - Rule \`.claude/rules/<name>.md\`: Markdown. Add \`paths:\` frontmatter (a glob list) to load it only for matching files; omit it to load it every session.
+  - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps. Claude Code reads it through the \`.claude/skills\` link.
+  - Agent \`.claude/agents/<name>.md\`: Frontmatter \`name\`, \`description\`, optional \`tools\` and \`model\`; the body is the agent's system prompt.
+  - Hook \`.claude/settings.json\`: Add \`{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "..." }] }\` under \`hooks.<Event>\` (\`PreToolUse\`, \`PostToolUse\`, \`Stop\`, ...); reference scripts through \`$CLAUDE_PROJECT_DIR\`.
+- **OpenAI Codex**
+  - Rule \`<folder>/AGENTS.md\`: A nested \`AGENTS.md\` in the folder the rule governs; a repo-wide rule is one line in the root \`AGENTS.md\`. Not \`.codex/rules/\`, which holds command-approval policies.
+  - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps.
+  - Agent \`.codex/agents/<name>.toml\`: TOML with \`name\`, \`description\`, and \`developer_instructions\`; optional \`model\` and \`model_reasoning_effort\`.
+  - Hook \`.codex/hooks.json\`: \`{ "hooks": { "<Event>": [{ "matcher": "...", "hooks": [{ "type": "command", "command": "...", "timeout": 30 }] }] } }\`; project hooks run only once the project is trusted.
+- **Google Antigravity**
+  - Rule \`.agents/rules/<name>.md\`: Frontmatter \`trigger\`: \`always_on\`, \`glob\` (with \`globs\`), \`model_decision\` (with \`description\`), or \`manual\`. The folder is flat; max 24,000 bytes per file.
+  - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps.
+  - Agent \`.agents/agents/<name>.md\`: Frontmatter \`name\`, \`description\`, optional \`tools\` and \`model\` (\`inherit\`, \`flash\`, \`pro\`); the body is the system prompt.
+  - Hook \`.agents/hooks.json\`: \`{ "<name>": { "<Event>": [{ "matcher": "...", "hooks": [{ "type": "command", "command": "...", "timeout": 30 }] }] } }\`; events include \`PreToolUse\`, \`PostToolUse\`, and \`Stop\`.
+"
+`;

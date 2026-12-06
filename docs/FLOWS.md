@@ -3,9 +3,10 @@
 ## Flow 1: Configure & Copy `GATEKEEPER_PROMPT.md`
 1. **Entry:** User opens the home page (`/`).
 2. **Selection:** User chooses a project structure (`Monorepo`, `Frontend`, `Backend`) and target agent setup (`Multi-Agent`, `Claude Code`, `Codex`, `Antigravity`), optionally entering project notes.
-3. **Preview Update:** App deterministically builds the pre-configured `GATEKEEPER_PROMPT.md` and updates the live prompt preview.
-4. **Copy Action:** User clicks **Copy Prompt**; UI shows brief copied feedback (`Copied`).
-5. **Completion:** User pastes `GATEKEEPER_PROMPT.md` into their external chatbot session.
+3. **Generate:** User clicks **Generate prompt**. The setup form is replaced by the prompt view: a summary of the chosen setup, an **Edit setup** action, and the deterministically built `GATEKEEPER_PROMPT.md`. Focus moves to the prompt view.
+4. **Edit (optional):** User clicks **Edit setup**; the form returns with every choice and the notes kept, and focus returns to the form. Clicking **Generate prompt** again rebuilds the prompt from the current choices.
+5. **Copy Action:** User clicks **Copy Prompt**; UI shows brief copied feedback (`Copied`).
+6. **Completion:** User pastes `GATEKEEPER_PROMPT.md` into their external chatbot session.
 
 ## Flow 2: Inspect & Download Individual `.md` Templates
 1. **Entry:** User navigates to or switches tabs in the template previewer (`START.md`, `AGENTS.md`, `AGENTS_SETUP.md`, and `docs/*.md` starter templates).

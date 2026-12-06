@@ -6,6 +6,7 @@ import {
   TOPOLOGY_LABELS,
   type PromptOptions,
 } from "./config";
+import { renderKindGuide, renderTargetFormats, renderTargetTable } from "./harness-targets";
 
 export const GATEKEEPER_FILENAME = "GATEKEEPER_PROMPT.md";
 
@@ -22,7 +23,10 @@ export const GATEKEEPER_TARGET_FILES: readonly TargetFile[] = [
   { path: "docs/ARCHITECTURE.md", purpose: "locked tech stack, directory layout, and verification commands" },
   { path: "docs/SCHEMA.md", purpose: "data shapes, contracts, validation, and error shapes" },
   { path: "docs/PLAN.md", purpose: "milestones broken into small, testable vertical slices" },
-  { path: "docs/AGENTS_SETUP.md", purpose: "agent harness blueprint for the locked agent mode" },
+  {
+    path: "docs/AGENTS_SETUP.md",
+    purpose: "agent harness blueprint for the locked agent mode, including the Harness Inventory of rules, skills, agents, and hooks",
+  },
 ];
 
 export function buildGatekeeperPrompt(input?: Partial<Record<keyof PromptOptions, unknown>>): string {
@@ -51,6 +55,20 @@ ${renderNotes(options.projectNotes)}
 By the end of this session you will produce exactly these ${GATEKEEPER_TARGET_FILES.length} files:
 ${targetList}
 
+## Harness Inventory
+\`docs/AGENTS_SETUP.md\` must contain a Harness Inventory: one table per kind listing every item the specs justify. Each item becomes its own file in the coding agent's harness, never a section of one combined Markdown file.
+
+${renderKindGuide()}
+
+For every item record its kebab-case name, when it applies (always, paths, trigger, or event), and the doc section it comes from. Each item is written to these paths (\`<name>\` is the item's name):
+
+${renderTargetTable(options.agentMode)}
+
+File formats:
+${renderTargetFormats(options.agentMode)}
+
+Propose candidate items from my answers, mark them unconfirmed until I agree, and ask me about each kind. If the specs justify no items of a kind, list it under "Considered, not needed" with the reason. Do not invent items to fill a table.
+
 ## Rules
 1. **No guessing.** Never invent requirements, names, tech choices, data fields, limits, or numbers I have not confirmed. If something is missing or ambiguous, ask.
 2. Ask focused questions, a few at a time, grouped by the target file they unblock.
@@ -67,8 +85,10 @@ After every round of answers, audit the ${docsCount} \`docs/*.md\` files and rep
 - \`READY\` — enough confirmed information to write the file without assumptions.
 - \`NEEDS INPUT\` — list exactly what is still missing.
 
+\`docs/AGENTS_SETUP.md\` is \`READY\` only when every inventory item is confirmed and cites its source doc section, and every kind is either populated or listed under "Considered, not needed" with a reason.
+
 ## Generation
-When all ${docsCount} \`docs/*.md\` files are \`READY\` and I confirm, output \`START.md\` and the ${docsCount} \`docs/*.md\` files, each under a heading with its path and inside its own fenced Markdown block. \`START.md\` must tell the coding agent to read the docs, set up the harness and project skeleton step by step, run sanity checks, and stop for my review before implementing \`docs/PLAN.md\`.
+When all ${docsCount} \`docs/*.md\` files are \`READY\` and I confirm, output \`START.md\` and the ${docsCount} \`docs/*.md\` files, each under a heading with its path and inside its own fenced Markdown block. \`START.md\` must tell the coding agent to read the docs, set up the base harness, check the Harness Inventory against the specs, create each inventory item as its own file at the paths above, scaffold the project skeleton, validate every created file, and stop for my review before implementing \`docs/PLAN.md\`.
 
 ## Begin
 Ask me to describe the project in a few sentences, then run the first audit.
