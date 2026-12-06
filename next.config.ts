@@ -1,12 +1,12 @@
 import type { NextConfig } from "next";
 
-// Sub-path the site is served from, e.g. "/Before_Agents" on GitHub Pages (set by the deploy workflow).
-// Unset locally, so `pnpm dev` and `pnpm build` serve from "/". The same variable feeds `sitePath()`
-// in src/lib/site-paths.ts, which prefixes plain <a> links that Next's basePath does not rewrite.
+// Optional sub-path to serve the site from (e.g. "/docs"). Unset on Vercel and locally, so the site is
+// served from "/". The same variable feeds `sitePath()` in src/lib/site-paths.ts, which prefixes plain
+// <a> links that Next's basePath does not rewrite, so both stay in sync if it is ever set.
 const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").trim().replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
-  // Static HTML/CSS/JS export for GitHub Pages (docs/ARCHITECTURE.md §1, docs/PLAN.md Slice 3.1).
+  // Static HTML/CSS/JS export, deployed on Vercel (docs/ARCHITECTURE.md §1, docs/PLAN.md Milestone 3).
   output: "export",
   images: { unoptimized: true },
   trailingSlash: true,

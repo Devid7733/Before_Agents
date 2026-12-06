@@ -28,7 +28,7 @@ Using `docs/ARCHITECTURE.md`:
 
 ## Step 4: Run Sanity Checks & Pause for Review
 - Run baseline verification commands from `docs/ARCHITECTURE.md` and verify `.claude/skills` linking/syncing.
-- Note any one-time machine-level steps outside the repo (such as Antigravity `~/.gemini/config/mcp_config.json` or Codex repo trust in `~/.codex/config.toml`) and GitHub Pages `Settings -> Pages -> Source: GitHub Actions`.
+- Note any one-time machine-level steps outside the repo (such as Antigravity `~/.gemini/config/mcp_config.json` or Codex repo trust in `~/.codex/config.toml`) and importing the GitHub repository into Vercel.
 - **Stop here and report a concise summary** of created files, structure, and any blockers so the user can review before starting Milestone 1 in `docs/PLAN.md`.
 
 ---

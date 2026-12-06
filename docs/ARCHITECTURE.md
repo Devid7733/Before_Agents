@@ -5,7 +5,7 @@
 - **Export Mode:** Static HTML/CSS/JS export (`output: 'export'`, `images: { unoptimized: true }`, `trailingSlash: true`)
 - **Styling:** Tailwind CSS
 - **Package Manager:** `pnpm`
-- **Hosting / CI:** GitHub Pages via GitHub Actions (`.github/workflows/deploy.yml`)
+- **Hosting:** Vercel, connected to the GitHub repository; every push to `main` deploys the static export (no GitHub Actions workflow). Run `typecheck`, `lint`, and `test` locally before pushing, since the Vercel build only runs `pnpm build`.
 
 ## 2. Project Directory Layout (Frontend + Multi-Agent)
 ```text

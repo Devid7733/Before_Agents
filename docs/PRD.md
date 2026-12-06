@@ -12,7 +12,7 @@ Developers starting new projects with AI coding agents often waste time writing 
 - **Dynamic `GATEKEEPER_PROMPT.md` Generator:** Produce a tailored prompt reflecting pre-selected options, strict anti-guessing rules, `READY` / `NEEDS INPUT` auditing across the 6 `docs/*.md` files, a required **Harness Inventory** in `docs/AGENTS_SETUP.md`, and `START.md` + `docs/` generation.
 - **Harness Inventory (separate files, not one big `.md`):** The generated prompt makes the coding agent analyze the specs and derive the project's **rules, skills, agents (subagents), and hooks**, each cited to its source doc section, then write **one file per item** at the selected agent's native location (e.g., `.claude/rules/`, `.claude/agents/`, `.codex/agents/*.toml`, `.codex/hooks.json`, `.agents/rules/`, `.agents/skills/`, `.agents/agents/`, `.agents/hooks.json`). `AGENTS.md` stays lean and only indexes them. Kinds with no justified items are listed as "Considered, not needed"; nothing is invented to fill a table.
 - **Copy & Single-File `.md` Export:** Provide 1-click clipboard copy (with a manual-copy fallback) and a `GATEKEEPER_PROMPT.md` file download for the generated prompt.
-- **GitHub Pages Static Deployment:** Build cleanly via `next build` with `output: 'export'` and deploy from GitHub Actions.
+- **Vercel Static Deployment:** Build cleanly via `next build` with `output: 'export'` and deploy on Vercel from the GitHub repository.
 
 ## 4. Out of Scope (v1)
 - Backend servers, databases, user accounts, or cloud storage.

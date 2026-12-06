@@ -3,7 +3,7 @@
 Shared rules for every coding agent (Claude Code, OpenAI Codex, Google Antigravity) working in this repo.
 
 ## Project
-Frontend-only Next.js (App Router, TypeScript strict) + Tailwind app, exported as static HTML (`output: 'export'`) and deployed to GitHub Pages. It generates `GATEKEEPER_PROMPT.md` and starter Markdown/harness templates entirely client-side.
+Frontend-only Next.js (App Router, TypeScript strict) + Tailwind app, exported as static HTML (`output: 'export'`) and deployed on Vercel from GitHub (no CI workflow; run `typecheck`, `lint`, and `test` locally before pushing). It generates `GATEKEEPER_PROMPT.md` and starter Markdown/harness templates entirely client-side.
 
 ## Commands (pnpm only)
 - `pnpm install` — install dependencies

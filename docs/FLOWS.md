@@ -21,4 +21,4 @@ Previews and downloads of `START.md`, `AGENTS.md`, and `docs/*.md` starter templ
 - **Empty Optional Notes:** Blank optional notes render cleanly as `None yet` without broken placeholders or `undefined` strings.
 - **Unsupported / Incompatible Combo:** If a user picks a combination with specific notes/caveats, display a clear inline note rather than failing silently.
 - **Clipboard Blocked by Browser:** If `navigator.clipboard.writeText` rejects or is unavailable, fall back to a selectable text view / manual copy prompt and show a non-blocking status message.
-- **Direct Subpath / 404 Navigation on GitHub Pages:** Static export generates `out/404.html` and uses `trailingSlash: true` with `basePath` so assets load without 404s.
+- **Direct Subpath / 404 Navigation:** Static export generates `out/404.html` and uses `trailingSlash: true`; on Vercel the site is served from `/`, unknown paths show the 404 page, and assets load without 404s.
