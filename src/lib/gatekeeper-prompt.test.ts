@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { AGENT_MODE_LABELS, AGENT_MODES, TOPOLOGIES, TOPOLOGY_LABELS } from "./config";
+import { buildGatekeeperPrompt, GATEKEEPER_TARGET_FILES } from "./gatekeeper-prompt";
+
+function notesSection(prompt: string): string {
+  const match = prompt.match(/## Project Notes\n([\s\S]*?)\n\n## Target Files/);
+  if (!match) throw new Error("Project Notes section not found");
+  return match[1];
+}
+
+describe("buildGatekeeperPrompt — notes", () => {
+  it.each(["", "   ", "\n\t\n"])("renders empty notes %j as None yet", (projectNotes) => {
+    const prompt = buildGatekeeperPrompt({ topology: "frontend", agentMode: "claude", projectNotes });
+    expect(notesSection(prompt)).toBe("None yet");
+  });
+
+  it("renders populated notes verbatim (trimmed) instead of None yet", () => {
+    const prompt = buildGatekeeperPrompt({ projectNotes: "  Internal tool for 5 admins.\r\nNo auth in v1.  " });
+    expect(notesSection(prompt)).toBe("Internal tool for 5 admins.\nNo auth in v1.");
+    expect(prompt).not.toContain("None yet");
+  });
+
+  it("never leaks undefined or null placeholders", () => {
+    for (const input of [undefined, {}, { projectNotes: undefined }, { projectNotes: null }]) {
+      const prompt = buildGatekeeperPrompt(input);
+      expect(prompt).not.toMatch(/\bundefined\b|\bnull\b/);
+      expect(notesSection(prompt)).toBe("None yet");
+    }
+  });
+});
+
+describe("buildGatekeeperPrompt — configuration", () => {
+  it.each(TOPOLOGIES.flatMap((t) => AGENT_MODES.map((m) => [t, m] as const)))(
+    "locks topology %s and agent mode %s",
+    (topology, agentMode) => {
+      const prompt = buildGatekeeperPrompt({ topology, agentMode });
+      expect(prompt).toContain(`- **Project Topology:** ${TOPOLOGY_LABELS[topology]}\n`);
+      expect(prompt).toContain(`- **Target Agent Mode:** ${AGENT_MODE_LABELS[agentMode]}\n`);
+    },
+  );
+
+  it("falls back to Monorepo + Multi-Agent for invalid selections", () => {
+    const prompt = buildGatekeeperPrompt({ topology: "fullstack", agentMode: "cursor" });
+    expect(prompt).toContain("- **Project Topology:** Monorepo\n");
+    expect(prompt).toContain("- **Target Agent Mode:** Multi-Agent (Claude Code, OpenAI Codex, Google Antigravity)\n");
+  });
+});
+
+describe("buildGatekeeperPrompt — contract", () => {
+  const prompt = buildGatekeeperPrompt();
+
+  it("lists the 7 target files: START.md + 6 docs/*.md", () => {
+    expect(GATEKEEPER_TARGET_FILES).toHaveLength(7);
+    expect(GATEKEEPER_TARGET_FILES.filter((f) => f.path.startsWith("docs/"))).toHaveLength(6);
+    GATEKEEPER_TARGET_FILES.forEach((file, i) => {
+      expect(prompt).toContain(`${i + 1}. \`${file.path}\``);
+    });
+  });
+
+  it("includes anti-guessing and READY / NEEDS INPUT audit rules", () => {
+    expect(prompt).toContain("**No guessing.**");
+    expect(prompt).toContain("`READY`");
+    expect(prompt).toContain("`NEEDS INPUT`");
+    expect(prompt).toContain("audit the 6 `docs/*.md` files");
+  });
+
+  it("is deterministic", () => {
+    const input = { topology: "backend", agentMode: "codex", projectNotes: "API only" };
+    expect(buildGatekeeperPrompt(input)).toBe(buildGatekeeperPrompt({ ...input }));
+  });
+
+  it("starts with the filename heading and ends with one newline", () => {
+    expect(prompt.startsWith("# GATEKEEPER_PROMPT.md\n")).toBe(true);
+    expect(prompt.endsWith("\n")).toBe(true);
+    expect(prompt.endsWith("\n\n")).toBe(false);
+  });
+
+  it("matches the snapshot for a populated configuration", () => {
+    expect(
+      buildGatekeeperPrompt({ topology: "frontend", agentMode: "multi-agent", projectNotes: "Static docs site." }),
+    ).toMatchSnapshot();
+  });
+});
