@@ -1,27 +1,62 @@
-// Brand marks, as inline SVG in currentColor (monochrome, never recoloured into another brand's look).
-// Decorative only: always aria-hidden, no <title>, so they never change an accessible name.
-// Each mark records where its path came from and under what licence; the mark itself remains its owner's
-// trademark, used only to name the product it stands for.
+// Tool marks for the agent setup badges, as inline SVG in each brand's own colours, in both themes and on
+// selected cards (never the site's accent): Claude in its terracotta, Google's "G" in its four colours,
+// and OpenAI's Blossom in black (light) or white (dark), the only colours OpenAI's brand rules allow.
+// Each path is the source's, byte-for-byte; a viewBox may be cropped evenly around the symbol, which never
+// scales or distorts it. The caller sets the size only. Decorative: always aria-hidden, no <title>, so
+// they never change an accessible name.
+// Claude, OpenAI and Google are trademarks of their respective owners. The marks are used only to show
+// which tools a setup targets (compatibility), not affiliation or endorsement (see the README).
 
 interface MarkProps {
+  /** Size and layout classes; the colour is the mark's own. */
   className?: string;
 }
 
 /**
  * Claude (Anthropic). Path: Simple Icons 16.40.0, slug "claude"
- * (https://cdn.jsdelivr.net/npm/simple-icons@16.40.0/icons/claude.svg), licensed CC0 1.0. The path is
- * unchanged; the viewBox adds even padding so the filled mark sits at the same optical size as the
- * outline glyphs in icons.tsx.
+ * (https://cdn.jsdelivr.net/npm/simple-icons@16.40.0/icons/claude.svg), licensed CC0 1.0, fetched
+ * 2026-12-06. Colour: terracotta #D97757 (`text-claude`), the hex Simple Icons 16.40.0 lists for "claude"
+ * (data/simple-icons.json, source claude.ai).
  */
-export function ClaudeMark({ className }: MarkProps) {
+export function ClaudeMark({ className = "" }: MarkProps) {
   return (
-    <svg aria-hidden="true" viewBox="-3.5 -3.5 31 31" fill="currentColor" className={className}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className={`text-claude ${className}`}>
       <path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z" />
     </svg>
   );
 }
 
-// Not used: the OpenAI Blossom. Simple Icons dropped it in 16.0.0 (no permission after OpenAI's 2025
-// rebrand), and OpenAI's guidelines (openai.com/brand) ask for permission before using the logo. OpenAI
-// Codex uses a neutral glyph instead (see option-icons.tsx). Google Antigravity has no official mark
-// available from Simple Icons or a Google download, so it uses a neutral glyph too.
+/**
+ * OpenAI Blossom. Path: OpenAI's brand pack, `OAI_OpenAI-Blossom_Black.svg` in
+ * https://cdn.openai.com/brand/openai-logos.zip (linked from https://openai.com/brand), fetched
+ * 2026-12-06. The pack's viewBox is 0 0 716 716 with wide clear space; here it is cropped evenly to the
+ * symbol (centre unchanged). Colour: black in light, white in dark (`text-openai`), as the pack's own
+ * Black and White files; never another colour.
+ */
+export function OpenAIMark({ className = "" }: MarkProps) {
+  return (
+    <svg aria-hidden="true" viewBox="174 174 368 368" fill="currentColor" className={`text-openai ${className}`}>
+      <path d="M508.749 317.399C516.777 287.314 508.991 253.884 485.389 230.282C461.788 206.681 428.36 198.895 398.273 206.923C376.231 184.928 343.39 174.956 311.148 183.596C278.906 192.234 255.45 217.292 247.36 247.361C217.291 255.451 192.233 278.91 183.595 311.149C174.957 343.391 184.927 376.232 206.924 398.274C198.896 428.359 206.683 461.789 230.284 485.391C253.885 508.992 287.313 516.779 317.401 508.75C339.442 530.745 372.286 540.717 404.525 532.079C436.767 523.441 460.223 498.384 468.313 468.315C498.383 460.224 523.44 436.766 532.078 404.526C540.716 372.285 530.747 339.443 508.749 317.402V317.399ZM470.899 244.776C486.892 260.77 493.488 282.601 490.687 303.412L415.577 260.046C412.411 258.218 408.509 258.218 405.345 260.046L317.401 310.82V277.526C317.401 275.191 318.652 273.005 320.676 271.837L387.644 233.174C414.178 218.353 448.346 222.223 470.901 244.776H470.899ZM357.837 311.144L398.275 334.491V381.185L357.837 404.532L317.398 381.185V334.491L357.837 311.144ZM264.776 269.693C265.207 239.305 285.644 211.649 316.453 203.393C338.3 197.54 360.505 202.744 377.127 215.573L302.014 258.937C298.848 260.764 296.898 264.144 296.898 267.798V369.346L268.065 352.699C266.043 351.531 264.776 349.353 264.776 347.017V269.691V269.693ZM203.391 316.454C209.244 294.608 224.854 277.978 244.276 269.999V356.73C244.276 360.384 246.226 363.763 249.392 365.591L337.337 416.365L308.503 433.013C306.481 434.181 303.961 434.188 301.939 433.02L234.971 394.357C208.868 378.789 195.138 347.261 203.391 316.454ZM244.775 470.9C228.781 454.906 222.186 433.075 224.986 412.264L300.096 455.63C303.263 457.457 307.164 457.457 310.328 455.63L398.273 404.856V438.149C398.273 440.485 397.022 442.671 394.997 443.839L328.029 482.502C301.495 497.322 267.327 493.452 244.772 470.9H244.775ZM450.897 445.982C450.466 476.371 430.029 504.027 399.22 512.283C377.373 518.136 355.168 512.932 338.547 500.102L413.659 456.738C416.826 454.911 418.775 451.532 418.775 447.877V346.329L447.609 362.977C449.631 364.145 450.897 366.323 450.897 368.659V445.985V445.982ZM512.282 399.221C506.429 421.068 490.819 437.697 471.397 445.676V358.946C471.397 355.292 469.448 351.912 466.281 350.085L378.336 299.311L407.17 282.663C409.192 281.495 411.712 281.487 413.734 282.655L480.702 321.318C506.805 336.887 520.536 368.415 512.282 399.221Z" />
+    </svg>
+  );
+}
+
+/**
+ * Google "G" in its four colours, standing in for Google Antigravity, which has no official mark. Paths and
+ * colours (blue #4285F4, green #34A853, yellow #FBBC05, red #EA4335): Google's own asset
+ * `logo_googleg_48dp` in https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg ("Copyright
+ * (c) 2016 Google Inc."), fetched 2026-12-06. Google's current sign-in pack
+ * (developers.google.com/static/identity/images/signin-assets.zip) only has the 2025 gradient "G", whose
+ * blurs and conic gradient don't survive at badge size. The viewBox is squared evenly around the 117.6 x
+ * 120 "G"; its transparent 120 x 120 frame path is left out.
+ */
+export function GoogleMark({ className = "" }: MarkProps) {
+  return (
+    <svg aria-hidden="true" viewBox="-1.2 0 120 120" className={className}>
+      <path d="M117.6,61.3636364 C117.6,57.1090909 117.218182,53.0181818 116.509091,49.0909091 L60,49.0909091 L60,72.3 L92.2909091,72.3 C90.9,79.8 86.6727273,86.1545455 80.3181818,90.4090909 L80.3181818,105.463636 L99.7090909,105.463636 C111.054545,95.0181818 117.6,79.6363636 117.6,61.3636364 L117.6,61.3636364 Z" fill="#4285F4" />
+      <path d="M60,120 C76.2,120 89.7818182,114.627273 99.7090909,105.463636 L80.3181818,90.4090909 C74.9454545,94.0090909 68.0727273,96.1363636 60,96.1363636 C44.3727273,96.1363636 31.1454545,85.5818182 26.4272727,71.4 L6.38181818,71.4 L6.38181818,86.9454545 C16.2545455,106.554545 36.5454545,120 60,120 L60,120 Z" fill="#34A853" />
+      <path d="M26.4272727,71.4 C25.2272727,67.8 24.5454545,63.9545455 24.5454545,60 C24.5454545,56.0454545 25.2272727,52.2 26.4272727,48.6 L26.4272727,33.0545455 L6.38181818,33.0545455 C2.31818182,41.1545455 0,50.3181818 0,60 C0,69.6818182 2.31818182,78.8454545 6.38181818,86.9454545 L26.4272727,71.4 L26.4272727,71.4 Z" fill="#FBBC05" />
+      <path d="M60,23.8636364 C68.8090909,23.8636364 76.7181818,26.8909091 82.9363636,32.8363636 L100.145455,15.6272727 C89.7545455,5.94545455 76.1727273,0 60,0 C36.5454545,0 16.2545455,13.4454545 6.38181818,33.0545455 L26.4272727,48.6 C31.1454545,34.4181818 44.3727273,23.8636364 60,23.8636364 L60,23.8636364 Z" fill="#EA4335" />
+    </svg>
+  );
+}

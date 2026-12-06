@@ -27,7 +27,7 @@ import { FilePreview } from "./FilePreview";
 import { Hero } from "./Hero";
 import { HowItWorks } from "./HowItWorks";
 import { ArrowLeft, CheckIcon, CopyIcon } from "./icons";
-import { AGENT_MODE_ICONS, PASTE_TARGET_ICONS, TOPOLOGY_ICONS } from "./option-icons";
+import { AGENT_MODE_BADGE_ICONS, AGENT_MODE_BADGE_TONES, PASTE_TARGET_ICONS, TOPOLOGY_ICONS } from "./option-icons";
 import { OptionGroup } from "./OptionGroup";
 import {
   buttonOnDarkPrimary,
@@ -55,12 +55,16 @@ function writeStepHistory(method: "pushState" | "replaceState", step: Step, rout
  */
 const SETUP_STEP_SECTIONS: readonly string[] = [SETUP_SECTION_ID, HOW_IT_WORKS_SECTION_ID];
 
-// Short card labels and second lines for the agent setup radios (UI only; the prompt uses AGENT_MODE_LABELS).
+// Short card labels, second lines and maker badges for the agent setup radios (UI only; the prompt uses
+// AGENT_MODE_LABELS).
 const AGENT_MODE_SHORT_LABELS = Object.fromEntries(
   AGENT_MODES.map((mode) => [mode, AGENT_MODE_OPTIONS[mode].label]),
 ) as Record<AgentMode, string>;
 const AGENT_MODE_DESCRIPTIONS = Object.fromEntries(
   AGENT_MODES.map((mode) => [mode, AGENT_MODE_OPTIONS[mode].description]),
+) as Partial<Record<AgentMode, string>>;
+const AGENT_MODE_BADGES = Object.fromEntries(
+  AGENT_MODES.map((mode) => [mode, AGENT_MODE_OPTIONS[mode].badge]),
 ) as Partial<Record<AgentMode, string>>;
 
 const PASTE_TARGET_LABELS = Object.fromEntries(
@@ -286,7 +290,9 @@ function SetupView({ formRef, options, onChange, onGenerate }: SetupViewProps) {
                 options={AGENT_MODES}
                 labels={AGENT_MODE_SHORT_LABELS}
                 descriptions={AGENT_MODE_DESCRIPTIONS}
-                icons={AGENT_MODE_ICONS}
+                badges={AGENT_MODE_BADGES}
+                badgeIcons={AGENT_MODE_BADGE_ICONS}
+                badgeTones={AGENT_MODE_BADGE_TONES}
                 columns="sm:grid-cols-2 lg:grid-cols-1"
                 value={options.agentMode}
                 onChange={(v) => onChange("agentMode", v)}

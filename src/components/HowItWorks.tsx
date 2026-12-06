@@ -17,7 +17,13 @@ import { splitInlineCode } from "@/lib/inline-code";
 import { HOW_IT_WORKS_SECTION_ID, SETUP_SECTION_ID } from "@/lib/site-paths";
 import { EDITOR_SCENE_DESCRIPTION, EditorScene } from "./EditorScene";
 import { ArrowRight } from "./icons";
-import { AGENT_MODE_ICONS, PASTE_TARGET_ICONS, TOPOLOGY_ICONS, type OptionIcon } from "./option-icons";
+import {
+  AGENT_MODE_BADGE_ICONS,
+  AGENT_MODE_BADGE_TONES,
+  PASTE_TARGET_ICONS,
+  TOPOLOGY_ICONS,
+  type OptionIcon,
+} from "./option-icons";
 import { buttonPrimaryPill, buttonSizeLg, focusRing, pageWrap } from "./styles";
 import { TargetFileTree } from "./TargetFileTree";
 import { useStepperAutoplay } from "./useStepperAutoplay";
@@ -308,7 +314,7 @@ const card = "rounded-xl border border-illustration-line bg-background shadow-[0
 function SetupVisual() {
   const defaults = DEFAULT_PROMPT_OPTIONS;
   return (
-    <div className={`${card} flex w-full max-w-[29rem] flex-col gap-3.5 p-4 text-[12.5px]/[18px] @md:gap-4 @md:p-5.5 @md:text-[13.5px]/5`}>
+    <div className={`${card} flex w-full max-w-[31rem] flex-col gap-3.5 p-4 text-[12.5px]/[18px] @md:gap-4 @md:p-5.5 @md:text-[13.5px]/5`}>
       <p className="text-[14px] font-semibold @md:text-[15px]">Generate your prompt</p>
       <MiniGroup
         legend="Project structure"
@@ -318,8 +324,16 @@ function SetupVisual() {
       />
       <MiniGroup
         legend="Target agent setup"
-        columns="grid-cols-2"
-        options={AGENT_MODES.map((m) => ({ key: m, label: AGENT_MODE_OPTIONS[m].label, icon: AGENT_MODE_ICONS[m] }))}
+        // With badges, columns size to their content so the longest card ("Google Antigravity" and its
+        // badge) keeps its whole label.
+        columns="grid-cols-2 @min-[34rem]:grid-cols-[auto_auto]"
+        options={AGENT_MODES.map((m) => ({
+          key: m,
+          label: AGENT_MODE_OPTIONS[m].label,
+          badge: AGENT_MODE_OPTIONS[m].badge,
+          badgeIcon: AGENT_MODE_BADGE_ICONS[m],
+          badgeTone: AGENT_MODE_BADGE_TONES[m],
+        }))}
         selected={defaults.agentMode}
       />
       <MiniGroup
@@ -343,7 +357,8 @@ function MiniGroup({
 }: {
   legend: string;
   columns: string;
-  options: { key: string; label: string; icon: OptionIcon }[];
+  /** Each option shows the real form's icon or badge (and badge mark), if it has one. */
+  options: { key: string; label: string; icon?: OptionIcon; badge?: string; badgeIcon?: OptionIcon; badgeTone?: string }[];
   selected: string;
 }) {
   return (
@@ -353,6 +368,7 @@ function MiniGroup({
         {options.map((option) => {
           const on = option.key === selected;
           const Icon = option.icon;
+          const BadgeIcon = option.badgeIcon;
           return (
             <span
               key={option.key}
@@ -366,9 +382,20 @@ function MiniGroup({
               >
                 {on ? <i className="size-1.5 rounded-full bg-accent" /> : null}
               </i>
-              {/* The same icons as the real form, from frames wide enough to keep the labels whole. */}
-              <Icon className="hidden size-3.5 shrink-0 text-foreground/70 @md:block" />
+              {/* The same icons and badges as the real form, from frames wide enough to keep the labels whole:
+                  badges only once the card has its full width (34rem frames). */}
+              {Icon ? <Icon className="hidden size-3.5 shrink-0 text-foreground/70 @md:block" /> : null}
               <span className="truncate">{option.label}</span>
+              {option.badge ? (
+                <span
+                  className={`ml-auto hidden shrink-0 items-center gap-1 rounded-full border px-1.5 text-[10.5px]/[15px] font-medium whitespace-nowrap text-foreground/80 @min-[34rem]:inline-flex ${
+                    option.badgeTone ?? "border-badge-neutral-line bg-badge-neutral"
+                  }`}
+                >
+                  {BadgeIcon ? <BadgeIcon className="size-2.5 shrink-0" /> : null}
+                  {option.badge}
+                </span>
+              ) : null}
             </span>
           );
         })}

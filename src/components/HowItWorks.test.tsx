@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AUTOPLAY_STEP_MS } from "@/lib/stepper-autoplay";
 import { HowItWorks } from "./HowItWorks";
+import { AGENT_MODE_BADGE_TONES } from "./option-icons";
 
 afterEach(() => {
   cleanup();
@@ -132,6 +133,59 @@ describe("HowItWorks tabs", () => {
       expect(visual.children.length).toBeGreaterThan(0);
       expect(visual.querySelectorAll("a, button, input, textarea, select, [tabindex]")).toHaveLength(0);
     }
+  });
+
+  describe("step 1 illustration", () => {
+    const miniCards = (legend: string) => {
+      const visual = screen.getByRole("tabpanel", { name: NAMES[0] }).querySelector(':scope > [aria-hidden="true"]') as HTMLElement;
+      const title = [...visual.querySelectorAll("p")].find((p) => p.textContent === legend) as HTMLElement;
+      expect(title, legend).toBeTruthy();
+      return [...(title.nextElementSibling as HTMLElement).children] as HTMLElement[];
+    };
+
+    it("shows the maker badge on each agent mini card, with its mark inside the badge", () => {
+      render(<HowItWorks />);
+      const cards = miniCards("Target agent setup");
+      expect(cards).toHaveLength(4);
+      const expected: [string, string, boolean][] = [
+        ["Multi-Agent", "3 tools", false],
+        ["Claude Code", "Anthropic", true],
+        ["OpenAI Codex", "OpenAI", true],
+        ["Google Antigravity", "Google", true],
+      ];
+      cards.forEach((card, i) => {
+        const [label, badgeText, hasMark] = expected[i];
+        expect(card.textContent).toContain(label);
+        const badge = [...card.querySelectorAll("span")].find((el) => el.textContent === badgeText) as HTMLElement;
+        expect(badge, badgeText).toBeTruthy();
+        const svgs = card.querySelectorAll("svg");
+        expect(svgs, label).toHaveLength(hasMark ? 1 : 0);
+        // No svg anywhere on the card outside its badge.
+        svgs.forEach((svg) => expect(badge.contains(svg), label).toBe(true));
+        expect(badge.querySelectorAll("svg"), label).toHaveLength(hasMark ? 1 : 0);
+      });
+    });
+
+    it("tints each agent mini badge with the same tone as the setup form", () => {
+      render(<HowItWorks />);
+      const cards = miniCards("Target agent setup");
+      const modes = ["multi-agent", "claude", "codex", "antigravity"] as const;
+      const badges = ["3 tools", "Anthropic", "OpenAI", "Google"];
+      cards.forEach((card, i) => {
+        const badge = [...card.querySelectorAll("span")].find((el) => el.textContent === badges[i]) as HTMLElement;
+        const list = badge.className.split(/\s+/);
+        for (const cls of AGENT_MODE_BADGE_TONES[modes[i]].split(" ")) expect(list, `${modes[i]} ${cls}`).toContain(cls);
+      });
+    });
+
+    it("keeps svg icons on the structure and paste mini cards", () => {
+      render(<HowItWorks />);
+      for (const legend of ["Project structure", "Where will you paste the prompt?"]) {
+        const cards = miniCards(legend);
+        expect(cards.length).toBeGreaterThan(0);
+        cards.forEach((card) => expect(card.querySelector("svg"), legend).not.toBeNull());
+      }
+    });
   });
 
   // Without matchMedia (as here) the stepper assumes reduced motion: it behaves as a manual stepper.

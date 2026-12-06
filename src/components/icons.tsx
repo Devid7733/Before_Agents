@@ -54,8 +54,8 @@ export function ArrowLeft() {
 }
 
 /* ───────── Option glyphs (setup choices) ─────────
-   One outline set: 24px grid, 1.75 stroke, round caps and joins, so they read as a family beside the
-   filled Claude mark. Size comes from className. Decorative: aria-hidden, no <title>. */
+   One outline set: 24px grid, 1.75 stroke, round caps and joins, so they read as a family. Size comes
+   from className. Decorative: aria-hidden, no <title>. */
 
 interface GlyphProps {
   className?: string;
@@ -101,37 +101,6 @@ export function DatabaseGlyph({ className }: GlyphProps) {
       <ellipse cx="12" cy="6" rx="7.5" ry="2.75" />
       <path d="M4.5 6v12c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75V6" />
       <path d="M4.5 12c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75" />
-    </svg>
-  );
-}
-
-/** Multi-Agent: three linked agents. */
-export function AgentsGlyph({ className }: GlyphProps) {
-  return (
-    <svg {...glyph(className)}>
-      <circle cx="12" cy="5.5" r="2.5" />
-      <circle cx="5.5" cy="17.5" r="2.5" />
-      <circle cx="18.5" cy="17.5" r="2.5" />
-      <path d="m10.8 7.7-4 7.6M13.2 7.7l4 7.6M8 17.5h8" />
-    </svg>
-  );
-}
-
-/** OpenAI Codex (neutral stand-in, not the OpenAI mark): code brackets. */
-export function CodeGlyph({ className }: GlyphProps) {
-  return (
-    <svg {...glyph(className)}>
-      <path d="m8 7.5-4.5 4.5L8 16.5M16 7.5l4.5 4.5-4.5 4.5M13.5 5l-3 14" />
-    </svg>
-  );
-}
-
-/** Google Antigravity (neutral stand-in, not a Google mark): a planet in orbit. */
-export function OrbitGlyph({ className }: GlyphProps) {
-  return (
-    <svg {...glyph(className)}>
-      <circle cx="12" cy="12" r="3.5" />
-      <ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(-25 12 12)" />
     </svg>
   );
 }

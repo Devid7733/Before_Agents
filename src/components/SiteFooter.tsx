@@ -58,7 +58,7 @@ export function SiteFooter() {
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
           <div className="flex flex-col items-start gap-4">
             <p className="inline-flex items-center gap-2.5 text-lg/6 font-semibold tracking-[-0.01em]">
-              <BrandMark className="bg-accent text-on-accent" />
+              <BrandMark />
               Before_Agents
             </p>
             <p className="text-[15px]/[22px] text-foreground/70">A spec gate before your agent writes code.</p>

@@ -39,3 +39,20 @@ describe("SiteFooter", () => {
     expectExternal(screen.getByRole("link", { name: /^GitHub\s*\(opens in a new tab\)$/ }));
   });
 });
+
+describe("brand mark", () => {
+  it.each([
+    ["header", () => render(<SiteHeader />)],
+    ["footer", () => render(<SiteFooter />)],
+  ])("%s brand reads Before_Agents with one decorative svg and no B_ tile", (_where, draw) => {
+    const { container } = draw();
+    const brand = [...container.querySelectorAll("p")].find((p) => p.textContent === "Before_Agents");
+    expect(brand).toBeDefined();
+    const svgs = brand!.querySelectorAll("svg");
+    expect(svgs).toHaveLength(1);
+    expect(svgs[0].getAttribute("aria-hidden")).toBe("true");
+    expect(svgs[0].querySelector("title")).toBeNull();
+    expect(svgs[0].textContent).toBe("");
+    expect(container.textContent).not.toContain("B_");
+  });
+});

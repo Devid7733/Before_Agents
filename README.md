@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/logo-dark.svg">
+    <img src="public/logo.svg" alt="Before_Agents logo" width="112">
+  </picture>
+</p>
+
 # Before_Agents
 
 **A spec gate before your agent writes code.**
@@ -80,6 +87,10 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ```
 
 Keep logic pure and tested in `src/lib/`, keep components thin, and keep the app static: no API routes, server actions, or runtime network calls.
+
+## Trademarks
+
+Anthropic, Claude, OpenAI and Google are trademarks of their respective owners; logos are used only to indicate compatibility. Before_Agents is not affiliated with or endorsed by them.
 
 ## License
 

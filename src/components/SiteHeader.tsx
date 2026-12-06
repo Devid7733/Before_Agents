@@ -72,15 +72,23 @@ export function SiteHeader() {
   );
 }
 
-/** Placeholder monogram until there is a real logo. Blue in both themes, as the hero's call to action. */
-export function BrandMark({ className = "bg-hero-action text-on-hero-action" }: { className?: string }) {
+/**
+ * The Before_Agents mark, 24px tall: a gateway (roof beam, notched slab, chevron, two pillars and a solid
+ * centre bar). The canonical geometry: public/logo.svg, public/logo-dark.svg and src/app/icon.svg use the
+ * same shapes, so change them together. Its colour is the accent (`text-brand-mark`). Decorative: the
+ * brand text beside it is the name.
+ */
+export function BrandMark() {
   return (
-    <span
-      aria-hidden="true"
-      className={`inline-grid size-6.5 shrink-0 place-items-center rounded-[7px] font-mono text-xs/none font-bold tracking-[-0.02em] ${className}`}
-    >
-      B_
-    </span>
+    <svg aria-hidden="true" viewBox="0 0 418 355" width={28} height={24} fill="currentColor" className="shrink-0 text-brand-mark">
+      <rect x="0" y="88" width="418" height="24" />
+      <path d="M41 88V63Q41 47 57 47H140L105 88Z" />
+      <path d="M377 88V63Q377 47 361 47H278L313 88Z" />
+      <path d="M209 0L272 74H243L209 34L175 74H146Z" />
+      <rect x="41" y="130" width="98" height="225" rx="18" />
+      <rect x="279" y="130" width="98" height="225" rx="18" />
+      <rect x="196" y="130" width="26" height="225" rx="5" />
+    </svg>
   );
 }
 

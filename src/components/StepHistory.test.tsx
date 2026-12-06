@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { historyStep, withHistoryStep } from "@/lib/step-history";
 import { Configurator } from "./Configurator";
+import { AGENT_MODE_BADGE_TONES } from "./option-icons";
 
 const HAD_SCROLL = "scrollIntoView" in Element.prototype;
 const ORIGINAL_SCROLL = Element.prototype.scrollIntoView;
@@ -124,7 +125,6 @@ describe("browser history for the two steps", () => {
 describe("option icons", () => {
   const groups: [string, string[]][] = [
     ["Project structure", ["Monorepo", "Frontend", "Backend"]],
-    ["Target agent setup", ["Multi-Agent", "Claude Code", "OpenAI Codex", "Google Antigravity"]],
     ["Where will you paste the prompt?", ["AI chat", "Coding agent"]],
   ];
 
@@ -140,6 +140,108 @@ describe("option icons", () => {
       expect(svg?.getAttribute("aria-hidden")).toBe("true");
       expect(svg?.querySelector("title")).toBeNull();
     }
+  });
+
+  it("Target agent setup radios keep label-only names; tool marks sit inside the badge", () => {
+    render(<Configurator />);
+    const group = within(screen.getByRole("group", { name: "Target agent setup" }));
+    const labels = ["Multi-Agent", "Claude Code", "OpenAI Codex", "Google Antigravity"];
+    expect(group.getAllByRole("radio")).toHaveLength(labels.length);
+    for (const label of labels) {
+      const input = group.getByRole("radio", { name: label }) as HTMLInputElement;
+      const svgs = input.closest("label")!.querySelectorAll("svg");
+      if (label === "Multi-Agent") {
+        expect(svgs, label).toHaveLength(0);
+        continue;
+      }
+      expect(svgs, label).toHaveLength(1);
+      const svg = svgs[0];
+      expect(svg.getAttribute("aria-hidden")).toBe("true");
+      expect(svg.querySelector("title")).toBeNull();
+      const badge = document.getElementById(input.getAttribute("aria-describedby")!.split(" ")[0]);
+      expect(badge?.contains(svg), label).toBe(true);
+    }
+  });
+});
+
+describe("agent mode badges", () => {
+  const expected: [string, string][] = [
+    ["Multi-Agent", "3 tools Claude Code, OpenAI Codex, Google Antigravity"],
+    ["Claude Code", "Anthropic"],
+    ["OpenAI Codex", "OpenAI"],
+    ["Google Antigravity", "Google"],
+  ];
+
+  it.each(expected)("%s keeps a label-only name and is described by its badge", (label, description) => {
+    render(<Configurator />);
+    const group = within(screen.getByRole("group", { name: "Target agent setup" }));
+    const input = group.getByRole("radio", { name: label });
+    const ids = (input.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean);
+    expect(ids.length).toBeGreaterThan(0);
+    const text = ids.map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
+    expect(text).toBe(description);
+    const name = (input.getAttribute("aria-labelledby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join(" ");
+    expect(name).toBe(label);
+  });
+});
+
+describe("agent mode badge brand colours", () => {
+  const agentBadge = (label: string) => {
+    render(<Configurator />);
+    const group = within(screen.getByRole("group", { name: "Target agent setup" }));
+    const input = group.getByRole("radio", { name: label });
+    const badge = document.getElementById(input.getAttribute("aria-describedby")!.split(" ")[0]) as HTMLElement;
+    expect(badge).toBeTruthy();
+    return { input, badge };
+  };
+
+  it.each([
+    ["Multi-Agent", "multi-agent"],
+    ["Claude Code", "claude"],
+    ["OpenAI Codex", "codex"],
+    ["Google Antigravity", "antigravity"],
+  ] as const)("%s badge carries its tone classes", (label, mode) => {
+    const { badge } = agentBadge(label);
+    const list = badge.className.split(/\s+/);
+    for (const cls of AGENT_MODE_BADGE_TONES[mode].split(" ")) expect(list, cls).toContain(cls);
+    expect(list).toContain("border");
+  });
+
+  it("keeps the pill the same when the selection moves", async () => {
+    const user = userEvent.setup();
+    const { badge } = agentBadge("Claude Code");
+    const before = badge.className;
+    await user.click(radio("Claude Code"));
+    expect(badge.className).toBe(before);
+  });
+
+  it("colours Claude's mark with text-claude and Codex's with text-openai", () => {
+    expect(agentBadge("Claude Code").badge.querySelector("svg")?.getAttribute("class")?.split(/\s+/)).toContain("text-claude");
+    cleanup();
+    expect(agentBadge("OpenAI Codex").badge.querySelector("svg")?.getAttribute("class")?.split(/\s+/)).toContain("text-openai");
+  });
+
+  it("gives Google's mark four coloured paths", () => {
+    const svg = agentBadge("Google Antigravity").badge.querySelector("svg");
+    expect([...(svg?.querySelectorAll("path") ?? [])].map((p) => p.getAttribute("fill"))).toEqual([
+      "#4285F4",
+      "#34A853",
+      "#FBBC05",
+      "#EA4335",
+    ]);
+  });
+
+  it("gives Multi-Agent's badge no mark, and radio names stay label-only", () => {
+    const { input, badge } = agentBadge("Multi-Agent");
+    expect(badge.querySelector("svg")).toBeNull();
+    const name = (input.getAttribute("aria-labelledby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join(" ");
+    expect(name).toBe("Multi-Agent");
   });
 });
 

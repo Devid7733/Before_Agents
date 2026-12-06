@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_MODE_LABELS, AGENT_MODES, TOPOLOGIES, TOPOLOGY_LABELS } from "./config";
+import { AGENT_MODE_LABELS, AGENT_MODE_OPTIONS, AGENT_MODES, TOPOLOGIES, TOPOLOGY_LABELS } from "./config";
 import { buildGatekeeperPrompt, GATEKEEPER_TARGET_FILES } from "./gatekeeper-prompt";
 
 function notesSection(prompt: string): string {
@@ -38,6 +38,14 @@ describe("buildGatekeeperPrompt — configuration", () => {
       expect(prompt).toContain(`- **Target Agent Mode:** ${AGENT_MODE_LABELS[agentMode]}\n`);
     },
   );
+
+  it.each(AGENT_MODES)("uses the prompt label and never the UI badge for %s", (agentMode) => {
+    const prompt = buildGatekeeperPrompt({ agentMode });
+    expect(prompt).toContain(`- **Target Agent Mode:** ${AGENT_MODE_LABELS[agentMode]}\n`);
+    expect(prompt).not.toContain(`Mode:** ${AGENT_MODE_OPTIONS[agentMode].badge}\n`);
+    expect(prompt).not.toContain("3 tools");
+    expect(prompt).not.toContain("Anthropic");
+  });
 
   it("falls back to Monorepo + Multi-Agent for invalid selections", () => {
     const prompt = buildGatekeeperPrompt({ topology: "fullstack", agentMode: "cursor" });

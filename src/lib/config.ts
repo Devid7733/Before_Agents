@@ -30,21 +30,29 @@ export const AGENT_MODE_LABELS: Record<AgentMode, string> = {
   antigravity: "Google Antigravity",
 };
 
-/** How an option is shown in the UI: a short label (the radio's accessible name) and optional supporting text. */
+/**
+ * How an option is shown in the UI: a short label (the radio's accessible name), optional supporting
+ * text, and an optional short badge (a pill on the card, read as part of the radio's description).
+ */
 export interface OptionDisplay {
   label: string;
   description?: string;
+  badge?: string;
 }
 
 /**
- * Display copy for the agent setup choices in the UI only.
+ * Display copy for the agent setup choices in the UI only. The badge names who makes the tool.
  * The generated prompt keeps using AGENT_MODE_LABELS, so this map never changes prompt output.
  */
 export const AGENT_MODE_OPTIONS: Record<AgentMode, OptionDisplay> = {
-  "multi-agent": { label: "Multi-Agent", description: "Claude Code, OpenAI Codex, Google Antigravity" },
-  claude: { label: "Claude Code" },
-  codex: { label: "OpenAI Codex" },
-  antigravity: { label: "Google Antigravity" },
+  "multi-agent": {
+    label: "Multi-Agent",
+    description: "Claude Code, OpenAI Codex, Google Antigravity",
+    badge: "3 tools",
+  },
+  claude: { label: "Claude Code", badge: "Anthropic" },
+  codex: { label: "OpenAI Codex", badge: "OpenAI" },
+  antigravity: { label: "Google Antigravity", badge: "Google" },
 };
 
 /** Display copy for the paste-target choice (UI only). */

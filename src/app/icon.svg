@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -31.5 418 418">
+  <!-- Favicon: the canonical mark (BrandMark in src/components/SiteHeader.tsx, public/logo.svg) on a
+       square canvas, in the site accent: #2b63cf on light browser chrome, #6ea8fe on dark. -->
+  <style>
+    .m { fill: #2b63cf; }
+    @media (prefers-color-scheme: dark) { .m { fill: #6ea8fe; } }
+  </style>
+  <g class="m">
+    <rect x="0" y="88" width="418" height="24"/>
+    <path d="M41 88V63Q41 47 57 47H140L105 88Z"/>
+    <path d="M377 88V63Q377 47 361 47H278L313 88Z"/>
+    <path d="M209 0L272 74H243L209 34L175 74H146Z"/>
+    <rect x="41" y="130" width="98" height="225" rx="18"/>
+    <rect x="279" y="130" width="98" height="225" rx="18"/>
+    <rect x="196" y="130" width="26" height="225" rx="5"/>
+  </g>
+</svg>

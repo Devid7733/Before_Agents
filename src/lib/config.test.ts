@@ -84,12 +84,34 @@ describe("AGENT_MODE_OPTIONS", () => {
     expect(AGENT_MODE_OPTIONS["multi-agent"]).toEqual({
       label: "Multi-Agent",
       description: "Claude Code, OpenAI Codex, Google Antigravity",
+      badge: "3 tools",
     });
   });
 
   it.each(AGENT_MODES.filter((m) => m !== "multi-agent"))("uses the prompt label and no description for %s", (m) => {
     expect(AGENT_MODE_OPTIONS[m].label).toBe(AGENT_MODE_LABELS[m]);
     expect(AGENT_MODE_OPTIONS[m].description).toBeUndefined();
+  });
+
+  it.each([
+    ["multi-agent", "3 tools"],
+    ["claude", "Anthropic"],
+    ["codex", "OpenAI"],
+    ["antigravity", "Google"],
+  ] as const)("badges %s as %s", (mode, badge) => {
+    expect(AGENT_MODE_OPTIONS[mode].badge).toBe(badge);
+  });
+
+  it("gives every agent mode a non-empty badge", () => {
+    for (const mode of AGENT_MODES) {
+      expect(AGENT_MODE_OPTIONS[mode].badge?.trim()).toBeTruthy();
+    }
+  });
+
+  it("leaves the paste targets without a badge", () => {
+    for (const target of PASTE_TARGETS) {
+      expect(PASTE_TARGET_OPTIONS[target].badge).toBeUndefined();
+    }
   });
 
   it("leaves the prompt label for multi-agent unchanged", () => {

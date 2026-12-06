@@ -48,7 +48,7 @@
   --hero-chip: light-dark(rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.03));
   --hero-hover: light-dark(rgb(43 99 207 / 0.08), rgb(255 255 255 / 0.06));
   --hero-press: light-dark(rgb(43 99 207 / 0.14), rgb(255 255 255 / 0.1));
-  /* Filled actions (hero CTA, Send, Copy prompt, brand mark): white on blue, 5.5:1, in both themes. */
+  /* Filled actions (hero CTA, Send, Copy prompt): white on blue, 5.5:1, in both themes. */
   --hero-action: #2b63cf;
   --on-hero-action: #ffffff;
 
@@ -150,6 +150,11 @@
   --color-hero-press: var(--hero-press);
   --color-hero-action: var(--hero-action);
   --color-on-hero-action: var(--on-hero-action);
+  /* The logo mark (header, footer): the accent, so the brand is the site's blue (#2b63cf light, #6ea8fe
+     dark). public/logo.svg / logo-dark.svg and src/app/icon.svg (via prefers-color-scheme) use the same
+     two; src/app/favicon.ico can't follow the theme, so it uses one in-between blue, #447de1. As a graphic: light 4.8:1 on --hero-bg, 3.9:1 on
+     its darkest glow spot, 5.1:1 on the footer band; dark 7.5:1 on --hero-bg, 8.2:1 on the dark page. */
+  --color-brand-mark: var(--accent);
 
   /* Hover in the brand colour (cards, option cards, outlined buttons, links), never the only cue for
      state. accent-faint is a lighter tint than accent-soft (selected); accent-line is the hover edge:
@@ -157,6 +162,33 @@
      accent-faint: 5.2:1 light, 7.9:1 dark. */
   --color-accent-faint: color-mix(in srgb, var(--accent) 4%, var(--background));
   --color-accent-line: color-mix(in srgb, var(--accent) 75%, var(--background));
+
+  /* Agent setup badges: each maker's mark in its own colours on a faint pill of that colour, with a
+     matching 1px edge. The text stays neutral (foreground/80, 7:1 or more on every pill). Dark pills use a
+     stronger mix so they still read on the dark cards; the marks keep their colours. Brand colours:
+     Claude terracotta (Simple Icons 16.40.0 "claude" hex); OpenAI's Blossom in black or white only. */
+  --color-claude: #d97757;
+  --color-openai: light-dark(#000000, #ffffff);
+  --color-badge-claude: light-dark(
+    color-mix(in srgb, #d97757 6%, var(--background)),
+    color-mix(in srgb, #d97757 14%, var(--background))
+  );
+  --color-badge-claude-line: light-dark(
+    color-mix(in srgb, #d97757 32%, var(--background)),
+    color-mix(in srgb, #d97757 42%, var(--background))
+  );
+  --color-badge-google: light-dark(
+    color-mix(in srgb, #4285f4 6%, var(--background)),
+    color-mix(in srgb, #4285f4 14%, var(--background))
+  );
+  --color-badge-google-line: light-dark(
+    color-mix(in srgb, #4285f4 28%, var(--background)),
+    color-mix(in srgb, #4285f4 42%, var(--background))
+  );
+  --color-badge-neutral: color-mix(in oklab, var(--foreground) 5%, var(--background));
+  --color-badge-neutral-line: color-mix(in oklab, var(--foreground) 20%, var(--background));
+  --color-badge-accent: color-mix(in srgb, var(--accent) 7%, var(--background));
+  --color-badge-accent-line: color-mix(in srgb, var(--accent) 32%, var(--background));
 
   /* Below the hero. Each is light-dark(light, dark); the dark side is exactly the value used before the
      light theme was reworked. Control edges (radio cards, notes, outlined buttons) are 3.5:1 on white
