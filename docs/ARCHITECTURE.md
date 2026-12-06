@@ -8,6 +8,8 @@
 - **Hosting:** Vercel, connected to the GitHub repository; every push to `main` deploys the static export (no GitHub Actions workflow). Run `typecheck`, `lint`, and `test` locally before pushing, since the Vercel build only runs `pnpm build`.
 
 ## 2. Project Directory Layout (Frontend + Multi-Agent)
+The coding-agent harness (`AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`, `.codex/`) lives only on the maintainer's machine: it is gitignored and not published to GitHub.
+
 ```text
 <repo-root>/
 ├── START.md

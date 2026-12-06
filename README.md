@@ -1,0 +1,84 @@
+# Before_Agents
+
+**A spec gate before your agent writes code.**
+
+Before_Agents builds a `GATEKEEPER_PROMPT.md` for your project. You paste it into an AI chat or your coding agent, and it interviews you, audits your planning docs as `READY` or `NEEDS INPUT`, and writes nothing until every doc is ready. You end up with a `START.md` and six `docs/*.md` specs that your coding agent (Claude Code, OpenAI Codex, or Google Antigravity) can execute step by step, instead of guessing.
+
+Everything runs in your browser: no account, no backend, no network calls.
+
+## How it works
+
+1. **Pick your setup.** Choose your project structure (Monorepo, Frontend, Backend), your agent setup (Multi-Agent, Claude Code, OpenAI Codex, Google Antigravity), and where you'll paste the prompt. Add optional project notes.
+2. **Generate and copy the prompt.** Copy `GATEKEEPER_PROMPT.md` or download it as a file.
+3. **Answer until every doc is `READY`.** After each round of answers, the prompt has the model audit the six docs and list exactly what's missing.
+4. **Run `START.md`.** Your coding agent reads the docs, sets up its harness, scaffolds the project, and stops for your review before building features.
+
+### Where to paste the prompt
+
+| | AI chat | Coding agent |
+|---|---|---|
+| Where | A new chat, or one where you've already discussed the project | The first message to your coding agent, in your repository |
+| Starting point | Builds on what the chat already knows, then asks only for what's missing | Reads any existing `README.md`, `START.md`, and `docs/*.md` first |
+| Output | Prints `START.md` and the docs as text for you to save | Writes them to disk, asking before overwriting, then stops |
+| Next | Ask your coding agent to execute `START.md` | Review the files, then ask it to execute `START.md` |
+
+## What you get
+
+| File | Purpose |
+|---|---|
+| `START.md` | Step-by-step bootstrap runner the coding agent executes before building features |
+| `docs/PRD.md` | Problem, target users, MVP scope, out of scope, acceptance criteria |
+| `docs/FLOWS.md` | User and system flows, including states, errors, and edge cases |
+| `docs/ARCHITECTURE.md` | Locked tech stack, directory layout, and verification commands |
+| `docs/SCHEMA.md` | Data shapes, contracts, validation, and error shapes |
+| `docs/PLAN.md` | Milestones broken into small, testable vertical slices |
+| `docs/AGENTS_SETUP.md` | Agent harness blueprint, including a Harness Inventory |
+
+The **Harness Inventory** lists the rules, skills, subagents, and hooks your specs justify, each citing the doc section it comes from. `START.md` then has the agent write each item as its own file, in the right place for each tool (for example `.claude/agents/`, `.codex/agents/`, or `.agents/skills/`), instead of one big Markdown file.
+
+## Run it locally
+
+Requirements: Node.js 20.9 or later, and pnpm 12 (pinned in `package.json`; `corepack enable` picks it up).
+
+```bash
+pnpm install
+pnpm dev        # http://localhost:3000
+```
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Start the dev server |
+| `pnpm typecheck` | Generate route types and run `tsc --noEmit` |
+| `pnpm lint` | Run ESLint |
+| `pnpm test` | Run the Vitest unit and component tests |
+| `pnpm build` | Build the static export into `out/` |
+
+## Project structure
+
+```text
+src/
+  app/          Page, layout, and global styles
+  components/   UI: hero, how-it-works stepper, configurator, footer, theme toggle
+  lib/          Pure logic: prompt builder, config, copy/download, theme (with tests)
+  templates/    Starter templates for START.md, AGENTS.md, and the docs
+docs/           The product's own specs (PRD, flows, architecture, schema, plan)
+public/         Static files served as-is, including LICENSE.txt
+```
+
+## Tech stack
+
+Next.js 16 (App Router, static export) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Vitest + Testing Library · deployed on Vercel.
+
+## Contributing
+
+Issues and pull requests are welcome. Before opening a pull request, run:
+
+```bash
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+Keep logic pure and tested in `src/lib/`, keep components thin, and keep the app static: no API routes, server actions, or runtime network calls.
+
+## License
+
+[MIT](LICENSE)

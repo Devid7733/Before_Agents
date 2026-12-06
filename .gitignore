@@ -30,7 +30,11 @@ Thumbs.db
 # local design-plugin state
 .impeccable/
 
-# local agent overrides
+# local coding-agent harness (kept on the maintainer's machine, not published)
+AGENTS.md
+CLAUDE.md
 CLAUDE.local.md
-.claude/settings.local.json
-.codex/*.local.*
+.agents/
+.claude/
+.codex/
+scripts/sync-skills.mjs
