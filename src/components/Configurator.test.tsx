@@ -129,7 +129,7 @@ describe("paste target", () => {
     await generate(user);
 
     const text = promptPre().textContent ?? "";
-    expect(text).toContain("6. Until I approve the generated files");
+    expect(text).toContain("10. Until I approve the written files");
     expect(text).toContain("Do not execute `START.md` until I ask you to.");
     expect(text).not.toContain("fenced Markdown block");
     const setupRegion = screen.getByRole("region", { name: "Setup" });

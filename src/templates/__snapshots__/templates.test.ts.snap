@@ -46,7 +46,7 @@ File formats:
   - Rule \`.claude/rules/<name>.md\`: Markdown. Add \`paths:\` frontmatter (a glob list) to load it only for matching files; omit it to load it every session.
   - Skill \`.claude/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps.
   - Agent \`.claude/agents/<name>.md\`: Frontmatter \`name\`, \`description\`, optional \`tools\` and \`model\`; the body is the agent's system prompt.
-  - Hook \`.claude/settings.json\`: Add \`{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "..." }] }\` under \`hooks.<Event>\` (\`PreToolUse\`, \`PostToolUse\`, \`Stop\`, ...); reference scripts through \`$CLAUDE_PROJECT_DIR\`.
+  - Hook \`.claude/settings.json\`: Add \`{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "bash \\"$CLAUDE_PROJECT_DIR/<script>\\"" }] }\` under \`hooks.<Event>\` (\`PreToolUse\`, \`PostToolUse\`, \`Stop\`, ...). A hook blocks by exiting with code 2 and a reason on stderr; a \`Stop\` hook must exit 0 when its input has \`stop_hook_active: true\`.
 
 - Write each item's content from its cited spec section, not generic boilerplate.
 - For hooks, add the event entry to the config file and put the command in its own script; keep commands fast and non-interactive.
@@ -166,16 +166,16 @@ File formats:
   - Rule \`.claude/rules/<name>.md\`: Markdown. Add \`paths:\` frontmatter (a glob list) to load it only for matching files; omit it to load it every session.
   - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps. Claude Code reads it through the \`.claude/skills\` link.
   - Agent \`.claude/agents/<name>.md\`: Frontmatter \`name\`, \`description\`, optional \`tools\` and \`model\`; the body is the agent's system prompt.
-  - Hook \`.claude/settings.json\`: Add \`{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "..." }] }\` under \`hooks.<Event>\` (\`PreToolUse\`, \`PostToolUse\`, \`Stop\`, ...); reference scripts through \`$CLAUDE_PROJECT_DIR\`.
+  - Hook \`.claude/settings.json\`: Add \`{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "bash \\"$CLAUDE_PROJECT_DIR/<script>\\"" }] }\` under \`hooks.<Event>\` (\`PreToolUse\`, \`PostToolUse\`, \`Stop\`, ...). A hook blocks by exiting with code 2 and a reason on stderr; a \`Stop\` hook must exit 0 when its input has \`stop_hook_active: true\`.
 - **OpenAI Codex**
   - Rule \`<folder>/AGENTS.md\`: A nested \`AGENTS.md\` in the folder the rule governs; a repo-wide rule is one line in the root \`AGENTS.md\`. Not \`.codex/rules/\`, which holds command-approval policies.
   - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps.
   - Agent \`.codex/agents/<name>.toml\`: TOML with \`name\`, \`description\`, and \`developer_instructions\`; optional \`model\` and \`model_reasoning_effort\`.
-  - Hook \`.codex/hooks.json\`: \`{ "hooks": { "<Event>": [{ "matcher": "...", "hooks": [{ "type": "command", "command": "...", "timeout": 30 }] }] } }\`; project hooks run only once the project is trusted.
+  - Hook \`.codex/hooks.json\`: \`{ "hooks": { "<Event>": [{ "matcher": "...", "hooks": [{ "type": "command", "command": "...", "timeout": <seconds> }] }] } }\`; run the script with \`sh "$(git rev-parse --show-toplevel)/<script>"\`, and put any Windows-only invocation in \`commandWindows\`, saying which shell it assumes. A hook blocks by exiting with code 2 and a reason on stderr. Project hooks run only once the project is trusted.
 - **Google Antigravity**
   - Rule \`.agents/rules/<name>.md\`: Frontmatter \`trigger\`: \`always_on\`, \`glob\` (with \`globs\`), \`model_decision\` (with \`description\`), or \`manual\`. The folder is flat; max 24,000 bytes per file.
   - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps.
   - Agent \`.agents/agents/<name>.md\`: Frontmatter \`name\`, \`description\`, optional \`tools\` and \`model\` (\`inherit\`, \`flash\`, \`pro\`); the body is the system prompt.
-  - Hook \`.agents/hooks.json\`: \`{ "<name>": { "<Event>": [{ "matcher": "...", "hooks": [{ "type": "command", "command": "...", "timeout": 30 }] }] } }\`; events include \`PreToolUse\`, \`PostToolUse\`, and \`Stop\`.
+  - Hook \`.agents/hooks.json\`: \`{ "<name>": { "<Event>": [...] } }\`. \`PreToolUse\` and \`PostToolUse\` take matcher groups (\`[{ "matcher": "edit_file|write_file", "hooks": [{ "type": "command", "command": "..." }] }]\`; the edited path is \`toolCall.args.Path\` in the JSON input); \`Stop\`, \`SessionStart\`, \`PreInvocation\` and \`PostInvocation\` take a flat list of handlers with no matcher. A hook blocks by printing JSON to stdout (\`{"decision":"deny"}\` for \`PreToolUse\`, \`{"decision":"continue"}\` to keep a \`Stop\` going), not by exit code; a \`Stop\` hook must not continue when its input has \`continuationActive: true\`; \`PostToolUse\` has no feedback channel. Run the script with \`bash "$(git rev-parse --show-toplevel)/<script>"\`.
 "
 `;

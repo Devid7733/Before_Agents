@@ -96,7 +96,7 @@ const TARGETS: Record<HarnessTool, Record<ArtifactKind, ArtifactTarget>> = {
       path: ".claude/settings.json",
       script: ".claude/hooks/<name>.sh",
       format:
-        'Add `{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "..." }] }` under `hooks.<Event>` (`PreToolUse`, `PostToolUse`, `Stop`, ...); reference scripts through `$CLAUDE_PROJECT_DIR`.',
+        'Add `{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "bash \\"$CLAUDE_PROJECT_DIR/<script>\\"" }] }` under `hooks.<Event>` (`PreToolUse`, `PostToolUse`, `Stop`, ...). A hook blocks by exiting with code 2 and a reason on stderr; a `Stop` hook must exit 0 when its input has `stop_hook_active: true`.',
     },
   },
   codex: {
@@ -114,7 +114,7 @@ const TARGETS: Record<HarnessTool, Record<ArtifactKind, ArtifactTarget>> = {
       path: ".codex/hooks.json",
       script: ".codex/hooks/<name>.sh",
       format:
-        '`{ "hooks": { "<Event>": [{ "matcher": "...", "hooks": [{ "type": "command", "command": "...", "timeout": 30 }] }] } }`; project hooks run only once the project is trusted.',
+        '`{ "hooks": { "<Event>": [{ "matcher": "...", "hooks": [{ "type": "command", "command": "...", "timeout": <seconds> }] }] } }`; run the script with `sh "$(git rev-parse --show-toplevel)/<script>"`, and put any Windows-only invocation in `commandWindows`, saying which shell it assumes. A hook blocks by exiting with code 2 and a reason on stderr. Project hooks run only once the project is trusted.',
     },
   },
   antigravity: {
@@ -132,7 +132,7 @@ const TARGETS: Record<HarnessTool, Record<ArtifactKind, ArtifactTarget>> = {
       path: ".agents/hooks.json",
       script: ".agents/hooks/<name>.sh",
       format:
-        '`{ "<name>": { "<Event>": [{ "matcher": "...", "hooks": [{ "type": "command", "command": "...", "timeout": 30 }] }] } }`; events include `PreToolUse`, `PostToolUse`, and `Stop`.',
+        '`{ "<name>": { "<Event>": [...] } }`. `PreToolUse` and `PostToolUse` take matcher groups (`[{ "matcher": "edit_file|write_file", "hooks": [{ "type": "command", "command": "..." }] }]`; the edited path is `toolCall.args.Path` in the JSON input); `Stop`, `SessionStart`, `PreInvocation` and `PostInvocation` take a flat list of handlers with no matcher. A hook blocks by printing JSON to stdout (`{"decision":"deny"}` for `PreToolUse`, `{"decision":"continue"}` to keep a `Stop` going), not by exit code; a `Stop` hook must not continue when its input has `continuationActive: true`; `PostToolUse` has no feedback channel. Run the script with `bash "$(git rev-parse --show-toplevel)/<script>"`.',
     },
   },
 };
@@ -186,6 +186,51 @@ export function renderTargetFormats(agentMode: AgentMode): string {
         return `  - ${ARTIFACT_KIND_INFO[kind].label} ${code(target.path)}: ${target.format}`;
       }),
     ])
+    .join("\n");
+}
+
+export interface BaseHarnessFile {
+  path: string;
+  /** What the file must contain. */
+  contents: string;
+}
+
+/**
+ * Files every repo in the mode gets before any inventory item: the entry points each coding agent
+ * loads, plus config. `AGENTS.md` is shared by all three tools (Claude Code reaches it via CLAUDE.md).
+ */
+export function baseHarnessFiles(agentMode: AgentMode): BaseHarnessFile[] {
+  const tools = MODE_TOOLS[agentMode];
+  const files: BaseHarnessFile[] = [
+    {
+      path: "AGENTS.md",
+      contents:
+        "a short project summary, the verification commands from `docs/ARCHITECTURE.md`, links to the six docs, and a `## Harness` section listing every inventory item's kind, name, and path (never its content)" +
+        (tools.includes("codex") ? "; Codex repo-wide rules go here too, one line each under `## Rules`" : ""),
+    },
+  ];
+  if (tools.includes("claude")) {
+    files.push(
+      { path: "CLAUDE.md", contents: "first line `@AGENTS.md`, so Claude Code loads the shared instructions" },
+      { path: ".claude/settings.json", contents: "valid JSON holding the inventory's Claude Code hooks, or `{}` if there are none" },
+    );
+  }
+  if (tools.includes("codex")) {
+    files.push({ path: ".codex/config.toml", contents: "valid TOML with any project settings the specs justify (a comment-only file is fine)" });
+  }
+  if (agentMode === "multi-agent") {
+    files.push({
+      path: ".claude/skills",
+      contents: "a relative link to `../.agents/skills` so Claude Code reads the shared skills (copy the folder if links are not supported)",
+    });
+  }
+  return files;
+}
+
+/** Markdown list of the base harness files for the mode. */
+export function renderBaseHarness(agentMode: AgentMode): string {
+  return baseHarnessFiles(agentMode)
+    .map((file) => `- ${code(file.path)}: ${file.contents}.`)
     .join("\n");
 }
 
