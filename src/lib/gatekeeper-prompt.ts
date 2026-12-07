@@ -6,6 +6,7 @@ import {
   normalizeNotes,
   normalizePromptOptions,
   TOPOLOGY_LABELS,
+  type AgentMode,
   type PasteTarget,
   type PromptOptions,
 } from "./config";
@@ -64,6 +65,7 @@ export function buildGatekeeperPrompt(input?: Partial<Record<keyof PromptOptions
     "**Two tiers.** *User decisions* are anything a user sees or does, stored data, scope, limits, contracts, the stack, packages, commands, tool versions, milestone order, and harness items: ask me before proposing, one decision per numbered item. *Implementer details* are internal choices that change no behaviour, scope, limit, dependency, or contract (internal names and shapes, test placement, check order, file layout inside the folders I chose): don't ask about them; write them as \"Implementer decides: <what>, within <constraint>; report the choice.\"",
     "**Budget.** At most 8 numbered items per message, covering at most 3 target files; say which file each item unblocks. A question may include one recommended answer I can accept by its number; if I answer with a leaning (\"probably X\"), record X as my answer. Each item settles one decision, except a delegated group (rule 4). Never re-ask something I already confirmed, and don't propose acceptance criteria, slices, or rules that only restate confirmed decisions: cite those decision numbers instead.",
     "**Delegation.** In your first reply after my description, list the open decisions grouped by target file with a count for each group, and ask which groups I want to decide myself. For a group I delegate (\"you choose\", \"I haven't decided\"), propose the whole group as one numbered item that lists every value it sets (at most 10 values); I confirm or edit it by its number. Ask for the milestone order and the harness kinds early.",
+    `**Choices.** ${CHOICES_TEXT}${wording.choicePicker ? ` ${wording.choicePicker(options.agentMode)}` : ""}`,
     "Treat the Locked Configuration as fixed context for every file.",
     'Keep scope to what I confirm. Every requirement I state must appear in a doc and, if it needs work, in a `docs/PLAN.md` slice or under out of scope. Ask me once what else is out of scope, even if an existing document already lists some.',
     "In `docs/PLAN.md`, break every milestone into small numbered slices. Each slice adds one user-visible behaviour end to end, names the test that proves it, and is small enough to build and verify in one session. No slice is only a layer, a refactor, or \"more tests\". Ask me for the milestone order instead of assuming it.",
@@ -153,8 +155,20 @@ ${wording.begin}
 `;
 }
 
+/** How a question with a few likely answers is asked, so the user can reply with a number and a letter. */
+export const CHOICES_TEXT =
+  'When a question has a few likely answers, list them as lettered options (a, b, c), end with "something else (tell me)", and mark at most one as recommended, so I can reply like "4a, 5c". Every option answers only its own question; never add one that settles several decisions at once.';
+
+/** Agent modes whose coding agent documents a model-triggered multiple-choice tool, with its name. */
+const PICKER_EXAMPLES: Partial<Record<AgentMode, string>> = {
+  claude: "Claude Code's `AskUserQuestion`",
+  "multi-agent": "Claude Code's `AskUserQuestion`",
+};
+
 interface PasteTargetWording {
   intro: string;
+  /** Coding-agent only: use the agent's own multiple-choice picker when it has one. */
+  choicePicker?: (agentMode: AgentMode) => string;
   extraRule?: string;
   generation: (docsCount: number) => string;
   afterGeneration?: string;
@@ -167,13 +181,17 @@ const PASTE_TARGET_WORDING: Record<PasteTarget, PasteTargetWording> = {
     intro:
       "You are a strict specification gatekeeper for a new software project. Your job is to help me produce a complete, unambiguous set of planning documents that an AI coding agent will execute. Do not write application code.",
     generation: (n) =>
-      `output \`START.md\` and the ${n} \`docs/*.md\` files, each under a heading with its path and inside its own fenced Markdown block, so I can save them into my repository.`,
+      `output \`START.md\` and the ${n} \`docs/*.md\` files, each under a heading with its path and inside its own fenced Markdown block, so I can save them into my repository. If this chat can create downloadable files, also give me all ${n + 1} files as a download, ideally one \`.zip\` that keeps the \`docs/\` folder, with exactly the same content as the blocks. If it can't, the blocks are enough; never show a download link or file you didn't actually create.`,
     begin:
       "If we have already discussed this project earlier in this conversation, start from that: summarize what you understood in a few bullets, run the first audit, and ask only for what is still missing. Otherwise, ask me to describe the project in a few sentences, then run the first audit.",
   },
   "coding-agent": {
     intro:
       "You are a strict specification gatekeeper for a new software project, working as a coding agent inside my repository. Your job is to help me produce a complete, unambiguous set of planning documents that a coding agent will execute. Do not write application code.",
+    choicePicker: (agentMode) => {
+      const example = PICKER_EXAMPLES[agentMode];
+      return `If your interface has a built-in tool for asking me multiple-choice questions${example ? ` (for example ${example})` : ""}, use it for these questions instead of lettered text: one decision per question, single choice only, its free-text answer standing in for "something else", and within the tool's limits (split a round across several calls if needed). Put the audit and anything that isn't a question in your message as usual. If you have no such tool, or it fails, use lettered options.`;
+    },
     extraRule:
       "Until I approve the written files, do not scaffold the project, install dependencies, run setup commands, or create or edit any file other than the target files above. This holds even if I ask during the interview: reply that scaffolding is a step of `START.md` that runs after I approve the files, then continue the interview. Never offer to start early, and never ask permission to scaffold or install early. Only my approval of the written files lifts this rule.",
     generation: (n) =>

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { AGENT_MODE_LABELS, AGENT_MODE_OPTIONS, AGENT_MODES, TOPOLOGIES, TOPOLOGY_LABELS } from "./config";
-import { buildGatekeeperPrompt, GATEKEEPER_TARGET_FILES, NOTES_ARE_CONTEXT, renderProjectNotes } from "./gatekeeper-prompt";
+import {
+  buildGatekeeperPrompt,
+  CHOICES_TEXT,
+  GATEKEEPER_TARGET_FILES,
+  NOTES_ARE_CONTEXT,
+  renderProjectNotes,
+} from "./gatekeeper-prompt";
 import { baseHarnessFiles } from "./harness-targets";
 
 function notesSection(prompt: string): string {
@@ -150,25 +156,25 @@ describe("buildGatekeeperPrompt — paste target", () => {
   const chatbot = buildGatekeeperPrompt({ pasteTarget: "chatbot" });
   const codingAgent = buildGatekeeperPrompt({ pasteTarget: "coding-agent" });
   const extraRule =
-    "10. Until I approve the written files, do not scaffold the project, install dependencies, run setup commands, or create or edit any file other than the target files above.";
+    "11. Until I approve the written files, do not scaffold the project, install dependencies, run setup commands, or create or edit any file other than the target files above.";
 
   it("defaults to the chatbot prompt", () => {
     expect(buildGatekeeperPrompt()).toBe(chatbot);
     expect(buildGatekeeperPrompt({ pasteTarget: "bogus" })).toBe(chatbot);
   });
 
-  it("chatbot asks for fenced blocks, starts from earlier discussion, and has no rule 10", () => {
+  it("chatbot asks for fenced blocks, starts from earlier discussion, and has no rule 11", () => {
     expect(chatbot).toContain("each under a heading with its path and inside its own fenced Markdown block");
     expect(chatbot).toContain("If we have already discussed this project earlier in this conversation");
     // The target-file list and START.md steps also have numbered lines, so check the rules section only.
-    expect(chatbot.split("## Gatekeeper Rules")[1].split("## Audit")[0]).not.toMatch(/^10\. /m);
+    expect(chatbot.split("## Gatekeeper Rules")[1].split("## Audit")[0]).not.toMatch(/^11\. /m);
     expect(chatbot).not.toContain("Until I approve the written files");
     expect(chatbot).not.toContain("overwriting it");
     expect(chatbot).not.toContain("Do not execute `START.md`");
     expect(chatbot).not.toContain("working as a coding agent");
   });
 
-  it("coding-agent writes files itself, adds rule 10, and does not execute START.md", () => {
+  it("coding-agent writes files itself, adds rule 11, and does not execute START.md", () => {
     expect(codingAgent).toContain(extraRule);
     expect(codingAgent).toContain("This holds even if I ask during the interview");
     expect(codingAgent).toContain("Only my approval of the written files lifts this rule.");
@@ -273,9 +279,9 @@ describe("buildGatekeeperPrompt — interview, base harness and START.md contrac
     expect(prompt).toContain("including gaps you found yourself (ask about those before proposing");
     // Rule 3: one decision per item, except a delegated group.
     expect(prompt).toContain("Each item settles one decision, except a delegated group (rule 4)");
-    // Rule 4: scope coverage.
+    // Rule 7: scope coverage.
     expect(prompt).toContain("Every requirement I state must appear in a doc and, if it needs work, in a `docs/PLAN.md` slice or under out of scope.");
-    // Rule 6: scaffold command.
+    // Rule 9: scaffold command.
     expect(prompt).toContain("In `docs/ARCHITECTURE.md`, name the exact scaffolding command with every flag the stack needs");
     expect(prompt).toContain("Never state what a generator, template, or tool version produces as a fact.");
     // Generation gate.
@@ -307,22 +313,25 @@ describe("buildGatekeeperPrompt — interview, base harness and START.md contrac
     else expect(prompt).not.toContain(map);
   });
 
-  it("numbers the rules and adds the coding-agent extra rule as rule 10 only for coding-agent", () => {
+  it("numbers the rules and adds the coding-agent extra rule as rule 11 only for coding-agent", () => {
     const rulesOf = (pasteTarget: "chatbot" | "coding-agent") =>
       section(buildGatekeeperPrompt({ pasteTarget }), "## Gatekeeper Rules\n", "## Audit").trim().split("\n");
     const chatbot = rulesOf("chatbot");
     const coding = rulesOf("coding-agent");
-    expect(chatbot).toHaveLength(9);
-    expect(coding).toHaveLength(10);
+    expect(chatbot).toHaveLength(10);
+    expect(coding).toHaveLength(11);
     coding.forEach((line, i) => expect(line.startsWith(`${i + 1}. `)).toBe(true));
     expect(coding[0]).toContain("**No guessing.**");
     expect(coding[1]).toContain("**Two tiers.**");
     expect(coding[2]).toContain("**Budget.**");
     expect(coding[3]).toContain("**Delegation.**");
-    expect(coding[5]).toContain("Keep scope to what I confirm.");
-    expect(coding[7]).toContain("In `docs/ARCHITECTURE.md`, name the exact scaffolding command");
-    expect(coding[8]).toContain("Do not generate any target file until the audit below is fully `READY`");
-    expect(coding[9]).toContain("Until I approve the written files");
+    expect(coding[4]).toContain("**Choices.**");
+    expect(coding[5]).toContain("Treat the Locked Configuration as fixed context");
+    expect(coding[6]).toContain("Keep scope to what I confirm.");
+    expect(coding[7]).toContain("In `docs/PLAN.md`, break every milestone");
+    expect(coding[8]).toContain("In `docs/ARCHITECTURE.md`, name the exact scaffolding command");
+    expect(coding[9]).toContain("Do not generate any target file until the audit below is fully `READY`");
+    expect(coding[10]).toContain("Until I approve the written files");
     expect(chatbot.join("\n")).not.toContain("Until I approve the written files");
     expect(buildGatekeeperPrompt()).not.toMatch(/^## Rules$/m);
   });
@@ -371,12 +380,12 @@ describe("buildGatekeeperPrompt — interview, base harness and START.md contrac
     expect(step2).toContain("No feature code.");
   });
 
-  it("rule 4 (Delegation) and rule 8 (ARCHITECTURE) sit at fixed positions for both paste targets", () => {
+  it("rule 4 (Delegation) and rule 9 (ARCHITECTURE) sit at fixed positions for both paste targets", () => {
     for (const pasteTarget of ["chatbot", "coding-agent"] as const) {
       const lines = section(buildGatekeeperPrompt({ pasteTarget }), "## Gatekeeper Rules\n", "## Audit").trim().split("\n");
       expect(lines[3]).toMatch(/^4\. \*\*Delegation\.\*\*/);
-      expect(lines[7]).toMatch(/^8\. In `docs\/ARCHITECTURE\.md`/);
-      expect(lines[8]).toMatch(/^9\. Do not generate/);
+      expect(lines[8]).toMatch(/^9\. In `docs\/ARCHITECTURE\.md`/);
+      expect(lines[9]).toMatch(/^10\. Do not generate/);
     }
   });
 
@@ -405,6 +414,61 @@ describe("buildGatekeeperPrompt — interview, base harness and START.md contrac
     expect(antigravity).not.toContain(".claude/");
     expect(antigravity).not.toContain("CLAUDE.md");
     expect(antigravity).not.toContain("config.toml");
+  });
+
+  function rulesLines(prompt: string): string[] {
+    return section(prompt, "## Gatekeeper Rules\n", "## Audit").trim().split("\n");
+  }
+
+  it.each(combos)("%s / %s: rule 5 asks for lettered choices", (agentMode, pasteTarget) => {
+    const rule = rulesLines(buildGatekeeperPrompt({ agentMode, pasteTarget }))[4];
+    expect(rule.startsWith(`5. **Choices.** ${CHOICES_TEXT}`)).toBe(true);
+    expect(rule).toContain("list them as lettered options (a, b, c)");
+    expect(rule).toContain('end with "something else (tell me)"');
+    expect(rule).toContain("mark at most one as recommended");
+    expect(rule).toContain('so I can reply like "4a, 5c"');
+    expect(rule).toContain("never add one that settles several decisions at once");
+  });
+
+  it.each(AGENT_MODES)("%s / chatbot: rule 5 has no picker sentence", (agentMode) => {
+    const prompt = buildGatekeeperPrompt({ agentMode, pasteTarget: "chatbot" });
+    expect(rulesLines(prompt)[4]).toBe(`5. **Choices.** ${CHOICES_TEXT}`);
+    expect(prompt).not.toContain("built-in tool for asking me multiple-choice questions");
+    expect(prompt).not.toContain("AskUserQuestion");
+  });
+
+  it.each([
+    ["claude", " (for example Claude Code's `AskUserQuestion`)"],
+    ["multi-agent", " (for example Claude Code's `AskUserQuestion`)"],
+    ["codex", ""],
+    ["antigravity", ""],
+  ] as const)("%s / coding-agent: rule 5 ends with the picker sentence", (agentMode, example) => {
+    const prompt = buildGatekeeperPrompt({ agentMode, pasteTarget: "coding-agent" });
+    const rule = rulesLines(prompt)[4];
+    // The comma right after the optional example proves codex and antigravity name no tool.
+    expect(rule).toContain(
+      `${CHOICES_TEXT} If your interface has a built-in tool for asking me multiple-choice questions${example}, use it for these questions instead of lettered text`,
+    );
+    expect(rule).toContain("one decision per question, single choice only");
+    expect(rule).toContain('its free-text answer standing in for "something else"');
+    expect(rule).toContain("split a round across several calls if needed");
+    expect(rule.endsWith("If you have no such tool, or it fails, use lettered options.")).toBe(true);
+    expect(prompt.includes("AskUserQuestion")).toBe(example !== "");
+  });
+
+  it.each(AGENT_MODES)("%s / chatbot: generation also asks for a download of all 7 files", (agentMode) => {
+    const prompt = buildGatekeeperPrompt({ agentMode, pasteTarget: "chatbot" });
+    const generation = section(prompt, "## Generation\n", "## Begin");
+    expect(generation).toContain("each under a heading with its path and inside its own fenced Markdown block");
+    expect(generation).toContain("If this chat can create downloadable files, also give me all 7 files as a download");
+    expect(generation).toContain("ideally one `.zip` that keeps the `docs/` folder, with exactly the same content as the blocks.");
+    expect(generation).toContain("If it can't, the blocks are enough");
+    expect(generation).toContain("never show a download link or file you didn't actually create.");
+  });
+
+  it.each(AGENT_MODES)("%s / coding-agent: generation never mentions a download", (agentMode) => {
+    const prompt = buildGatekeeperPrompt({ agentMode, pasteTarget: "coding-agent" });
+    expect(prompt).not.toMatch(/download|\.zip/i);
   });
 
   it("multi-agent Base Harness includes every tool's files and the skills link", () => {
