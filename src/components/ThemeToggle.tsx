@@ -1,6 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useSyncExternalStore } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { Contrast, Moon, Sun } from "lucide-react";
 import {
   oppositeTheme,
   parseTheme,
@@ -10,7 +11,7 @@ import {
   themeToggleLabel,
   type Theme,
 } from "@/lib/theme";
-import { focusRingOnHero } from "./styles";
+import { Switch } from "./ui/switch";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
@@ -52,12 +53,15 @@ function applyTheme(theme: Theme) {
 }
 
 /**
- * Light/dark switch for the navbar on the hero. Follows the system until clicked, then remembers the choice.
- * The server and the first client render show a neutral icon; the real state appears after hydration.
+ * Light/dark switch for the navbar on the hero (shadcn Switch with sliding Sun/Moon thumb).
+ * Follows the system until clicked, then remembers the choice. The server and first client
+ * render show a neutral icon; the real state appears after hydration.
  */
 export function ThemeToggle() {
   // null on the server and during hydration, so the markup matches; then the theme on screen.
   const theme = useSyncExternalStore<Theme | null>(subscribe, currentTheme, () => null);
+  // Avoid sliding the thumb across the track during initial hydration in dark mode; animate once toggled.
+  const [animateThumb, setAnimateThumb] = useState(false);
 
   // The head script set data-theme before paint; re-apply it if React reset <html> (dev remount).
   useLayoutEffect(() => {
@@ -66,6 +70,7 @@ export function ThemeToggle() {
   }, []);
 
   const toggle = () => {
+    setAnimateThumb(true);
     const next = oppositeTheme(currentTheme());
     applyTheme(next);
     try {
@@ -76,54 +81,26 @@ export function ThemeToggle() {
   };
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
+    <Switch
+      checked={theme === "dark"}
+      onCheckedChange={toggle}
       aria-label={theme === null ? "Switch theme" : themeToggleLabel(theme)}
-      className={`grid size-8.5 shrink-0 place-items-center rounded-full border border-hero-line/25 bg-hero-chip text-hero-fg transition-colors duration-150 hover:border-grad-a hover:bg-grad-a/10 active:bg-grad-a/15 motion-reduce:transition-none sm:size-9 ${focusRingOnHero}`}
+      className="h-8.5 w-15.5 border-hero-line/25 bg-hero-chip p-[3px] text-hero-fg hover:border-grad-a hover:bg-grad-a/10 focus-visible:outline-hero-ring data-[state=checked]:border-hero-line/25 data-[state=checked]:bg-hero-chip data-[state=checked]:hover:border-grad-a sm:h-9 sm:w-16"
+      thumbClassName={`relative z-10 size-6.5 bg-hero-action text-on-hero-action data-[state=checked]:translate-x-7 data-[state=checked]:bg-hero-action data-[state=checked]:text-on-hero-action sm:size-7 ${animateThumb ? "transition-transform duration-200 ease-out" : "transition-none"}`}
+      thumbChildren={
+        theme === null ? (
+          <Contrast aria-hidden="true" className="size-3.5" strokeWidth={2} />
+        ) : theme === "dark" ? (
+          <Moon aria-hidden="true" className="size-3.5" strokeWidth={2} />
+        ) : (
+          <Sun aria-hidden="true" className="size-3.5" strokeWidth={2} />
+        )
+      }
     >
-      {theme === null ? <ContrastIcon /> : theme === "dark" ? <SunIcon /> : <MoonIcon />}
-    </button>
-  );
-}
-
-const svgProps = {
-  "aria-hidden": true,
-  width: 16,
-  height: 16,
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 2,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-} as const;
-
-/** Shown in dark: the action is "switch to light". */
-function SunIcon() {
-  return (
-    <svg {...svgProps}>
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-    </svg>
-  );
-}
-
-/** Shown in light: the action is "switch to dark". */
-function MoonIcon() {
-  return (
-    <svg {...svgProps}>
-      <path d="M20.5 14.1A8.5 8.5 0 1 1 9.9 3.5a6.6 6.6 0 0 0 10.6 10.6z" />
-    </svg>
-  );
-}
-
-/** Neutral icon before the theme is known (server render and hydration). */
-function ContrastIcon() {
-  return (
-    <svg {...svgProps}>
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" stroke="none" />
-    </svg>
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid grid-cols-2 place-items-center px-[3px]">
+        <Sun className="size-3.5 text-hero-lede/75" strokeWidth={2} />
+        <Moon className="size-3.5 text-hero-lede/75" strokeWidth={2} />
+      </span>
+    </Switch>
   );
 }

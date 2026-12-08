@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { Toaster } from "@/components/ui/sonner";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Before_Agents: GATEKEEPER_PROMPT.md builder",
   description:
-    "A spec gate before your agent writes code. Before_Agents builds a GATEKEEPER_PROMPT.md to paste into an AI chat or your coding agent: it interviews you, audits your specs as READY or NEEDS INPUT, and writes nothing until every one is ready.",
+    "Plan and lock your specs before your agent writes code. Generate a setup prompt (GATEKEEPER_PROMPT.md) for any AI chat or coding agent: it interviews you to fill every gap, then outputs your project specs and START.md.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         {children}
         <SiteFooter />
+        <Toaster position="top-right" />
       </body>
     </html>
   );

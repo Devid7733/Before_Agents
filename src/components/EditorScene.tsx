@@ -1,12 +1,26 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  ArrowUp,
+  ChevronDown,
+  FileText,
+  GitBranch,
+  LayoutGrid,
+  MoreHorizontal,
+  Pause,
+  Play,
+  Plus,
+  Search,
+  Settings,
+  X,
+} from "lucide-react";
 import { GATEKEEPER_TARGET_FILES } from "@/lib/gatekeeper-prompt";
 import { buildSceneTimeline, restingFrame, sceneFrameAt, type SceneFrame } from "@/lib/scene-timeline";
 import { highlightMarkdownLine, parseStartScene, type MarkdownLineKind, type MarkdownSpanStyle } from "@/lib/start-scene";
 import { groupTargetFiles, sortForExplorer } from "@/lib/target-files";
 import { buildStartTemplate } from "@/templates/start";
-import { focusRingOnDark } from "./styles";
+import { Button } from "./ui/button";
 import { usePrefersReducedMotion, useSceneClock } from "./useSceneClock";
 
 const START_FILE = "START.md";
@@ -256,9 +270,7 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
               <span className="-mb-px flex items-center gap-1.75 border-r border-ed-line/11 bg-ed-bg pr-3 pl-3.5 text-[12.5px] text-ed-strong shadow-[inset_0_1px_0_var(--ed-accent)]">
                 <FileIcon />
                 {START_FILE}
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" className="size-3 text-[#6c7c94]">
-                  <path d="m4 4 8 8M12 4l-8 8" />
-                </svg>
+                <X aria-hidden="true" className="size-3 text-[#6c7c94]" strokeWidth={1.75} />
               </span>
             </div>
             <div
@@ -295,14 +307,8 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
                 {START_FILE}
               </span>
               <span className={`gap-2.5 text-[#7f90a8] ${layout.wideOnly}`}>
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" className="size-3.75">
-                  <path d="M8 3v10M3 8h10" />
-                </svg>
-                <svg viewBox="0 0 16 16" fill="currentColor" className="size-3.75">
-                  <circle cx="3.5" cy="8" r="1.2" />
-                  <circle cx="8" cy="8" r="1.2" />
-                  <circle cx="12.5" cy="8" r="1.2" />
-                </svg>
+                <Plus aria-hidden="true" className="size-3.75" strokeWidth={1.75} />
+                <MoreHorizontal aria-hidden="true" className="size-3.75" strokeWidth={1.75} />
               </span>
             </div>
 
@@ -364,9 +370,7 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
                   className={`inline-flex h-7 items-center gap-1.5 rounded-[7px] pr-2.25 pl-3 text-[12.5px] font-semibold transition-[transform,filter,box-shadow,background-color,color] duration-150 ${SEND_STYLE[frame.send]}`}
                 >
                   Send
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="size-3.5">
-                    <path d="M8 13V3m0 0L4 7m4-4 4 4" />
-                  </svg>
+                  <ArrowUp aria-hidden="true" className="size-3.5" strokeWidth={2} />
                 </span>
               </div>
             </div>
@@ -400,23 +404,21 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
       </div>
 
       {motion ? (
-        <button
+        <Button
           type="button"
+          variant="darkChip"
+          size="xs"
           onClick={() => setPaused((p) => !p)}
           aria-label={paused ? "Play animation" : "Pause animation"}
-          className={`absolute top-1 right-2 z-10 inline-flex h-6 items-center gap-1.5 rounded-md border border-ed-line/22 bg-white/5 pr-2.25 pl-1.75 text-xs font-medium text-[#d6deea] transition-colors duration-150 hover:border-ed-line/40 hover:bg-white/10 active:bg-white/15 motion-reduce:transition-none md:top-1.5 md:right-2.5 ${focusRingOnDark}`}
+          className="absolute top-1 right-2 z-10 gap-1.5 pr-2.25 pl-1.75 md:top-1.5 md:right-2.5"
         >
           {paused ? (
-            <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" className="size-3">
-              <path d="M5 3.2v9.6l7.6-4.8z" />
-            </svg>
+            <Play aria-hidden="true" className="size-3 fill-current" />
           ) : (
-            <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" className="size-3">
-              <path d="M5 3.5v9M11 3.5v9" />
-            </svg>
+            <Pause aria-hidden="true" className="size-3" strokeWidth={2.2} />
           )}
           {paused ? "Play" : "Pause"}
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -442,63 +444,34 @@ function ExplorerRow({
       style={{ paddingLeft: `${8 + level * 14}px` }}
       className={`flex h-6 items-center gap-1.5 pr-2 whitespace-nowrap transition-colors duration-300 ${background} ${selected || reading ? "text-ed-strong" : "text-[#b9c5d6]"} ${selected ? "inset-ring inset-ring-ed-accent/35" : ""}`}
     >
-      {folder ? (
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="size-3.5 shrink-0 text-[#7f90a8]">
-          <path d="m4 6 4 4 4-4" />
-        </svg>
-      ) : null}
+      {folder ? <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-[#7f90a8]" strokeWidth={1.75} /> : null}
       {children}
     </div>
   );
 }
 
 function FileIcon({ className = "size-3.5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinejoin="round" className={`shrink-0 text-ed-file ${className}`}>
-      <path d="M9.5 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5z" />
-      <path d="M9.5 1.5V5H13" />
-    </svg>
-  );
+  return <FileText aria-hidden="true" className={`shrink-0 text-ed-file ${className}`} strokeWidth={1.5} />;
 }
 
 function ActivityBar({ className }: { className: string }) {
   const icon = "grid h-10.5 w-11 place-items-center text-[#6c7c94]";
-  const svg = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6, className: "size-5" } as const;
   return (
     <div className={`flex-col items-center border-r border-ed-line/11 bg-ed-chrome pt-1.5 pb-2 ${className}`}>
       <i className={`${icon} text-ed-strong shadow-[inset_2px_0_0_var(--ed-accent)]`}>
-        <svg {...svg} strokeLinejoin="round">
-          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-          <path d="M14 3v5h5" />
-        </svg>
+        <FileText aria-hidden="true" className="size-5" strokeWidth={1.6} />
       </i>
       <i className={icon}>
-        <svg {...svg} strokeLinecap="round">
-          <circle cx="11" cy="11" r="6" />
-          <path d="m20 20-4.5-4.5" />
-        </svg>
+        <Search aria-hidden="true" className="size-5" strokeWidth={1.6} />
       </i>
       <i className={icon}>
-        <svg {...svg} strokeLinecap="round">
-          <circle cx="6" cy="5" r="2" />
-          <circle cx="6" cy="19" r="2" />
-          <circle cx="18" cy="7" r="2" />
-          <path d="M6 7v10M18 9c0 5-6 4-12 8" />
-        </svg>
+        <GitBranch aria-hidden="true" className="size-5" strokeWidth={1.6} />
       </i>
       <i className={icon}>
-        <svg {...svg}>
-          <rect x="4" y="4" width="7" height="7" rx="1" />
-          <rect x="13" y="4" width="7" height="7" rx="1" />
-          <rect x="4" y="13" width="7" height="7" rx="1" />
-          <rect x="13" y="13" width="7" height="7" rx="1" />
-        </svg>
+        <LayoutGrid aria-hidden="true" className="size-5" strokeWidth={1.6} />
       </i>
       <i className={`${icon} mt-auto`}>
-        <svg {...svg} strokeLinecap="round">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" />
-        </svg>
+        <Settings aria-hidden="true" className="size-5" strokeWidth={1.6} />
       </i>
     </div>
   );

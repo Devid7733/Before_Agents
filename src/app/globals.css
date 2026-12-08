@@ -30,7 +30,6 @@
   --hero-bg: light-dark(#e8effd, #0a1430);
   /* Where the hero starts fading into the page: near-white in light (no band), still navy in dark. */
   --hero-bg-end: light-dark(#f7f9ff, #0a1430);
-  --hero-strip: light-dark(#dde7fb, #060d22);
   --hero-fg: light-dark(#0b1a3d, #f5f8ff); /* 12.0:1 / 17.1:1 */
   --hero-lede: light-dark(#3d4a66, #b8c5e2); /* 6.2:1 / 10.5:1 */
   --hero-ring: light-dark(#2b63cf, #a5c8ff); /* focus ring: 3.9:1 / 10.6:1 */
@@ -84,8 +83,8 @@
   --ed-quote: #a9b8d4;
   --ed-file: #7cc4ff;
 
-  /* Height of the site header (strip + nav). Heroes slide under it so their grid and glow show through. */
-  --site-header-h: 5.5rem;
+  /* Height of the site header (the nav row). Heroes slide under it so their grid and glow show through. */
+  --site-header-h: 3.5rem;
 
   /* 1 stops the hero's grid and glows where the fade starts (dark: below it the page shows); 0 lets them
      run to the bottom of the hero (light: the surface is already near-white there, and a stop would show
@@ -95,7 +94,7 @@
 
 @media (width >= 40rem) {
   :root {
-    --site-header-h: 6.25rem;
+    --site-header-h: 4rem;
   }
 }
 
@@ -136,9 +135,14 @@
   --color-accent-strong: color-mix(in srgb, var(--accent) 16%, var(--background));
   /* Amber for "NEEDS INPUT" in the illustrations: 4.9:1 on white, 9.9:1 on #0a0a0a. */
   --color-warn: light-dark(#92400e, #fbbf24);
+  /* Error text and border for invalid fields (e.g. Project notes over the limit). */
+  --color-danger: light-dark(#a21829, #f87171);
+  --color-danger-line: light-dark(#b32432, #f87171);
+  /* Disabled primary button: readable label and neutral fill in both themes. */
+  --color-disabled-bg: light-dark(#d9e1ef, #232730);
+  --color-disabled-fg: light-dark(#515965, #a3aab8);
 
   --color-hero: var(--hero-bg);
-  --color-hero-strip: var(--hero-strip);
   --color-hero-fg: var(--hero-fg);
   --color-hero-lede: var(--hero-lede);
   --color-hero-ring: var(--hero-ring);
@@ -166,7 +170,7 @@
   /* Agent setup badges: each maker's mark in its own colours on a faint pill of that colour, with a
      matching 1px edge. The text stays neutral (foreground/80, 7:1 or more on every pill). Dark pills use a
      stronger mix so they still read on the dark cards; the marks keep their colours. Brand colours:
-     Claude terracotta (Simple Icons 16.40.0 "claude" hex); OpenAI's Blossom in black or white only. */
+     Claude terracotta (Simple Icons 16.40.0 "claude" hex); OpenAI's Blossom in black or white. */
   --color-claude: #d97757;
   --color-openai: light-dark(#000000, #ffffff);
   --color-badge-claude: light-dark(
@@ -259,7 +263,36 @@
   --animate-scene-blink: scene-blink 1s steps(1) infinite;
   /* How it works: the active step's progress ring (duration and start set inline from the timer). */
   --animate-step-ring: step-ring 5s linear both;
+  --animate-tab-enter: tab-enter 0.2s ease-out;
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
 
+  @keyframes tab-enter {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
   @keyframes scene-enter {
     from {
       opacity: 0;
@@ -393,6 +426,81 @@ body {
   .scene-paused * {
     animation-play-state: paused !important;
   }
+}
+
+/* Sonner toast styling: soft tinted surface + matching crisp border, solid circular icon badge on
+   the left, dark title + muted description in the middle, and an inline close button on the right. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  padding: 14px 16px;
+  gap: 12px;
+  align-items: center;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px -14px var(--card-shadow);
+}
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] {
+  background: light-dark(#eefcf2, #0d2217);
+  border-color: light-dark(#86efac, rgb(52 211 153 / 0.35));
+}
+[data-sonner-toaster] [data-sonner-toast][data-type="info"],
+[data-sonner-toaster] [data-sonner-toast][data-type="loading"] {
+  background: light-dark(#eff6ff, #0f1c33);
+  border-color: light-dark(#93c5fd, rgb(96 165 250 / 0.35));
+}
+[data-sonner-toaster] [data-sonner-toast][data-type="warning"] {
+  background: light-dark(#fefce8, #241d0b);
+  border-color: light-dark(#fcd34d, rgb(251 191 36 / 0.35));
+}
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] {
+  background: light-dark(#fef2f2, #281216);
+  border-color: light-dark(#fca5a5, rgb(248 113 113 / 0.35));
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  justify-content: center;
+  align-items: center;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] .sonner-loader {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] svg {
+  margin: 0;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-content] {
+  order: 1;
+  gap: 2px;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title] {
+  color: var(--foreground);
+  font-weight: 600;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-description] {
+  color: color-mix(in oklab, var(--foreground) 68%, transparent);
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] {
+  order: 2;
+  position: static;
+  transform: none;
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: color-mix(in oklab, var(--foreground) 55%, transparent);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:hover {
+  background: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.12));
+  color: var(--foreground);
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] svg {
+  width: 14px;
+  height: 14px;
 }
 
 /* In-page anchors (nav, hero and How it works CTAs, footer) scroll smoothly; reduced motion keeps the

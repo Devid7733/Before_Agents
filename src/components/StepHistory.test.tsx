@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { historyStep, withHistoryStep } from "@/lib/step-history";
 import { Configurator } from "./Configurator";
-import { AGENT_MODE_BADGE_TONES } from "./option-icons";
+import { AGENT_MODE_BADGE_TONES, PASTE_TARGET_BADGE_TONES } from "./option-icons";
 
 const HAD_SCROLL = "scrollIntoView" in Element.prototype;
 const ORIGINAL_SCROLL = Element.prototype.scrollIntoView;
@@ -29,31 +29,31 @@ afterEach(() => {
 
 const generateButton = () => screen.queryByRole("button", { name: "Generate prompt" });
 const promptHeading = () => screen.queryByRole("heading", { level: 1, name: /GATEKEEPER_PROMPT\.md is ready/ });
-const radio = (name: RegExp | string) => screen.getByRole("radio", { name }) as HTMLInputElement;
+const radio = (name: RegExp | string) => screen.getByRole("radio", { name });
 
 async function pickNonDefaultsAndGenerate() {
   const user = userEvent.setup();
   render(<Configurator />);
   await user.click(radio("Backend"));
   await user.click(radio("Claude Code"));
-  await user.click(radio("Coding agent"));
+  await user.click(radio("AI chat"));
   await user.type(screen.getByLabelText(/Project notes/), "Some notes");
   await user.click(screen.getByRole("button", { name: "Generate prompt" }));
-  expect(promptHeading()).not.toBeNull();
+  expect(await screen.findByRole("heading", { level: 1, name: /GATEKEEPER_PROMPT\.md is ready/ })).toBeTruthy();
   return user;
 }
 
 function expectChoicesKept() {
-  expect(radio("Backend").checked).toBe(true);
-  expect(radio("Claude Code").checked).toBe(true);
-  expect(radio("Coding agent").checked).toBe(true);
+  expect(radio("Backend").getAttribute("aria-checked")).toBe("true");
+  expect(radio("Claude Code").getAttribute("aria-checked")).toBe("true");
+  expect(radio("AI chat").getAttribute("aria-checked")).toBe("true");
   expect((screen.getByLabelText(/Project notes/) as HTMLTextAreaElement).value).toBe("Some notes");
 }
 
 function expectFocusOnCheckedRadio() {
-  const active = document.activeElement as HTMLInputElement;
-  expect(active.type).toBe("radio");
-  expect(active.checked).toBe(true);
+  const active = document.activeElement as HTMLElement;
+  expect(active.getAttribute("role")).toBe("radio");
+  expect(active.getAttribute("aria-checked")).toBe("true");
 }
 
 describe("browser history for the two steps", () => {
@@ -134,8 +134,8 @@ describe("option icons", () => {
     const radios = group.getAllByRole("radio");
     expect(radios).toHaveLength(labels.length);
     for (const label of labels) {
-      const input = group.getByRole("radio", { name: label }) as HTMLInputElement;
-      const svg = input.closest("label")?.querySelector("svg");
+      const item = group.getByRole("radio", { name: label });
+      const svg = item.closest("label")?.querySelector("svg");
       expect(svg, label).toBeTruthy();
       expect(svg?.getAttribute("aria-hidden")).toBe("true");
       expect(svg?.querySelector("title")).toBeNull();
@@ -148,8 +148,8 @@ describe("option icons", () => {
     const labels = ["Multi-Agent", "Claude Code", "OpenAI Codex", "Google Antigravity"];
     expect(group.getAllByRole("radio")).toHaveLength(labels.length);
     for (const label of labels) {
-      const input = group.getByRole("radio", { name: label }) as HTMLInputElement;
-      const svgs = input.closest("label")!.querySelectorAll("svg");
+      const item = group.getByRole("radio", { name: label });
+      const svgs = item.closest("label")!.querySelectorAll("svg");
       if (label === "Multi-Agent") {
         expect(svgs, label).toHaveLength(0);
         continue;
@@ -158,7 +158,7 @@ describe("option icons", () => {
       const svg = svgs[0];
       expect(svg.getAttribute("aria-hidden")).toBe("true");
       expect(svg.querySelector("title")).toBeNull();
-      const badge = document.getElementById(input.getAttribute("aria-describedby")!.split(" ")[0]);
+      const badge = document.getElementById(item.getAttribute("aria-describedby")!.split(" ")[0]);
       expect(badge?.contains(svg), label).toBe(true);
     }
   });
@@ -175,16 +175,35 @@ describe("agent mode badges", () => {
   it.each(expected)("%s keeps a label-only name and is described by its badge", (label, description) => {
     render(<Configurator />);
     const group = within(screen.getByRole("group", { name: "Target agent setup" }));
-    const input = group.getByRole("radio", { name: label });
-    const ids = (input.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean);
+    const item = group.getByRole("radio", { name: label });
+    const ids = (item.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean);
     expect(ids.length).toBeGreaterThan(0);
     const text = ids.map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
     expect(text).toBe(description);
-    const name = (input.getAttribute("aria-labelledby") ?? "")
+    const name = (item.getAttribute("aria-labelledby") ?? "")
       .split(" ")
       .map((id) => document.getElementById(id)?.textContent ?? "")
       .join(" ");
     expect(name).toBe(label);
+  });
+
+  it("gives Coding agent a Recommended badge with the accent tone and label-only name", () => {
+    render(<Configurator />);
+    const group = within(screen.getByRole("group", { name: "Where will you paste the prompt?" }));
+    const item = group.getByRole("radio", { name: "Coding agent" });
+    const ids = (item.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean);
+    expect(ids.map((id) => document.getElementById(id)?.textContent ?? "").join(" ")).toBe(
+      "Recommended In your repository; it writes the docs to disk itself",
+    );
+    const badge = document.getElementById(ids[0]) as HTMLElement;
+    for (const cls of PASTE_TARGET_BADGE_TONES["coding-agent"]!.split(" ")) {
+      expect(badge.className.split(/\s+/)).toContain(cls);
+    }
+    const name = (item.getAttribute("aria-labelledby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join(" ");
+    expect(name).toBe("Coding agent");
   });
 });
 
@@ -218,10 +237,14 @@ describe("agent mode badge brand colours", () => {
     expect(badge.className).toBe(before);
   });
 
-  it("colours Claude's mark with text-claude and Codex's with text-openai", () => {
-    expect(agentBadge("Claude Code").badge.querySelector("svg")?.getAttribute("class")?.split(/\s+/)).toContain("text-claude");
+  it("colours Claude's mark terracotta and OpenAI's black-or-white", () => {
+    expect(agentBadge("Claude Code").badge.querySelector("svg")?.getAttribute("class")?.split(/\s+/)).toContain(
+      "text-claude",
+    );
     cleanup();
-    expect(agentBadge("OpenAI Codex").badge.querySelector("svg")?.getAttribute("class")?.split(/\s+/)).toContain("text-openai");
+    expect(agentBadge("OpenAI Codex").badge.querySelector("svg")?.getAttribute("class")?.split(/\s+/)).toContain(
+      "text-openai",
+    );
   });
 
   it("gives Google's mark four coloured paths", () => {

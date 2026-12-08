@@ -4,7 +4,7 @@
 // hooks come from the Harness Inventory (src/lib/harness-targets.ts).
 import type { AgentMode, Topology } from "@/lib/config";
 import { GATEKEEPER_TARGET_FILES } from "@/lib/gatekeeper-prompt";
-import { itemPath, MODE_TOOLS } from "@/lib/harness-targets";
+import { itemPath, LOCAL_IGNORES, MODE_TOOLS } from "@/lib/harness-targets";
 
 export interface HarnessFile {
   path: string;
@@ -55,16 +55,7 @@ export const AGENT_NAMES: Record<AgentMode, readonly string[]> = {
   antigravity: ["Google Antigravity"],
 };
 
-const CLAUDE_IGNORES = ["CLAUDE.local.md", ".claude/settings.local.json"];
-const CODEX_IGNORES = [".codex/*.local.*"];
-
-/** Local override files each agent mode should keep out of Git. */
-export const LOCAL_IGNORES: Record<AgentMode, readonly string[]> = {
-  "multi-agent": [...CLAUDE_IGNORES, ...CODEX_IGNORES],
-  claude: CLAUDE_IGNORES,
-  codex: CODEX_IGNORES,
-  antigravity: [],
-};
+export { LOCAL_IGNORES };
 
 const CODEX_TRUST =
   "Codex repo trust in `~/.codex/config.toml` (project agents and hooks load only in a trusted project)";

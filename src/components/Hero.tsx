@@ -1,8 +1,9 @@
 import { useId } from "react";
-import { GATEKEEPER_FILENAME } from "@/lib/gatekeeper-prompt";
+import { ArrowDown } from "lucide-react";
 import { SETUP_SECTION_ID } from "@/lib/site-paths";
 import { EditorScene } from "./EditorScene";
-import { buttonHero, pageWrap } from "./styles";
+import { Button } from "./ui/button";
+import { pageWrap } from "./styles";
 
 /** Lit grid cells: [column steps from the centre line, row] on the hero's 64px grid. */
 const TILES: readonly [number, number][] = [
@@ -42,29 +43,20 @@ export function Hero() {
         className={`${pageWrap} flex flex-col items-stretch pt-7.5 pb-7 text-center sm:items-center sm:pt-14 sm:pb-12 lg:pt-19 lg:pb-15`}
       >
         <h1 id={titleId} className="text-headline font-bold md:text-display lg:text-hero">
-          <span className="text-gradient block pb-0.5">A spec gate</span>{" "}
+          <span className="text-gradient block pb-0.5">Plan and lock your specs</span>{" "}
           <span className="block text-hero-fg">before your agent writes code.</span>
         </h1>
         <p className="mx-auto mt-3.5 max-w-[40rem] text-[15px]/[23px] text-hero-lede sm:mt-5 sm:text-lg/7">
-          Before_Agents builds a <code className={inlineCode}>{GATEKEEPER_FILENAME}</code> to paste into an AI chat or
-          your coding agent. It interviews you, audits your specs as <code className={inlineCode}>READY</code> or{" "}
-          <code className={inlineCode}>NEEDS INPUT</code>, and writes nothing until every one is ready.
+          Generate a setup prompt to paste into any AI chat or coding agent. It interviews you to fill every gap, then
+          outputs your project specs and <code className={inlineCode}>START.md</code> so your agent builds from a clear
+          plan instead of guessing.
         </p>
-        <a href={`#${SETUP_SECTION_ID}`} className={`${buttonHero} mt-5.5 sm:mt-8`}>
-          Start setup
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="size-4 shrink-0"
-          >
-            <path d="M12 5v14m0 0-6-6m6 6 6-6" />
-          </svg>
-        </a>
+        <Button asChild variant="hero" size="hero" className="mt-5.5 sm:mt-8">
+          <a href={`#${SETUP_SECTION_ID}`}>
+            Start setup
+            <ArrowDown aria-hidden="true" className="size-4 shrink-0" strokeWidth={2} />
+          </a>
+        </Button>
       </div>
 
       <div className="px-4 sm:px-6">

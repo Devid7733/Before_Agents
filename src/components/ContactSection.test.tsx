@@ -201,6 +201,7 @@ describe("page: Contact section and links", () => {
   it("keeps #contact on the prompt step", async () => {
     const { container } = renderPage();
     await userEvent.setup().click(screen.getByRole("button", { name: "Generate prompt" }));
+    await screen.findByRole("heading", { level: 1, name: /Your GATEKEEPER_PROMPT\.md is ready/ });
     expect(screen.queryByRole("button", { name: "Generate prompt" })).toBeNull();
     expect(container.querySelector("section#contact")).not.toBeNull();
     expect(screen.getByRole("region", { name: "Questions, ideas, or feedback?" })).toBeTruthy();
@@ -210,6 +211,7 @@ describe("page: Contact section and links", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(screen.getByRole("button", { name: "Generate prompt" }));
+    await screen.findByRole("heading", { level: 1, name: /Your GATEKEEPER_PROMPT\.md is ready/ });
     const link = within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Contact" });
     expect(link.getAttribute("href")).toMatch(/#contact$/);
     await user.click(link);
@@ -217,10 +219,10 @@ describe("page: Contact section and links", () => {
     expect(screen.getByRole("heading", { level: 1, name: /Your GATEKEEPER_PROMPT\.md is ready/ })).toBeTruthy();
   });
 
-  it("the Main nav lists How it works, Start setup, Contact", () => {
+  it("the Main nav lists How it works, Start setup, FAQ, Contact", () => {
     renderPage();
     const nav = within(screen.getByRole("navigation", { name: "Main" }));
-    expect(nav.getAllByRole("link").map((a) => a.textContent)).toEqual(["How it works", "Start setup", "Contact"]);
+    expect(nav.getAllByRole("link").map((a) => a.textContent)).toEqual(["How it works", "Start setup", "FAQ", "Contact"]);
   });
 });
 

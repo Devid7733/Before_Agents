@@ -1,5 +1,6 @@
 // Deterministic GATEKEEPER_PROMPT.md builder (docs/SCHEMA.md §2, docs/PRD.md §3).
 // The wording is tuned by behavioural evals (real models + simulated users); see docs/SCHEMA.md §2.
+import { TOKEN_EFFICIENCY_SKILL } from "@/templates/token-efficiency";
 import {
   AGENT_MODE_LABELS,
   EMPTY_NOTES_TEXT,
@@ -10,7 +11,15 @@ import {
   type PasteTarget,
   type PromptOptions,
 } from "./config";
-import { renderBaseHarness, renderKindGuide, renderTargetFormats, renderTargetTable } from "./harness-targets";
+import {
+  itemPath,
+  MODE_TOOLS,
+  renderBaseHarness,
+  renderKindGuide,
+  renderStarterCatalog,
+  renderTargetFormats,
+  renderTargetTable,
+} from "./harness-targets";
 
 export const GATEKEEPER_FILENAME = "GATEKEEPER_PROMPT.md";
 
@@ -45,7 +54,10 @@ export const NOTES_ARE_CONTEXT =
 export function renderProjectNotes(notes: unknown): string {
   const text = normalizeNotes(notes);
   if (text === "") return EMPTY_NOTES_TEXT;
-  const longestRun = Math.max(0, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
+  let longestRun = 0;
+  for (const match of text.matchAll(/`+/g)) {
+    if (match[0].length > longestRun) longestRun = match[0].length;
+  }
   const fence = "`".repeat(Math.max(3, longestRun + 1));
   return `${NOTES_ARE_CONTEXT}\n\n${fence}text\n${text}\n${fence}`;
 }
@@ -55,6 +67,9 @@ export function buildGatekeeperPrompt(input?: Partial<Record<keyof PromptOptions
   const topology = TOPOLOGY_LABELS[options.topology];
   const agentMode = AGENT_MODE_LABELS[options.agentMode];
   const docsCount = GATEKEEPER_TARGET_FILES.filter((f) => f.path.startsWith("docs/")).length;
+  const skillName = TOKEN_EFFICIENCY_SKILL.name;
+  const skillPath = itemPath(options.agentMode, MODE_TOOLS[options.agentMode][0], "skill", skillName);
+  const skillTemplateHeading = `### ${skillName} Skill Template`;
 
   const targetList = GATEKEEPER_TARGET_FILES.map(
     (file, i) => `${i + 1}. \`${file.path}\` — ${file.purpose}`,
@@ -116,6 +131,16 @@ These guards are required; they are not inventions.
 
 Propose candidate items from my answers (one item per number, within the message budget in the Gatekeeper Rules; a kind I delegate may be one numbered group), mark them unconfirmed until I confirm each one by number, and ask me about each kind. If the specs justify no items of a kind, list it under "Considered, not needed" with the reason. Do not invent items to fill a table.
 
+${renderStarterCatalog(options.topology)}
+
+Only if I confirm \`${skillName}\`, include the template heading and fenced Markdown below verbatim in \`docs/AGENTS_SETUP.md\` and cite that section as the source in its Skills inventory row. Use \`${skillPath}\` as the destination in \`START.md\`. If I drop the skill, omit its template and setup instructions, and list it under "Considered, not needed".
+
+${skillTemplateHeading}
+
+~~~markdown
+${TOKEN_EFFICIENCY_SKILL.markdown}
+~~~
+
 ## Gatekeeper Rules
 ${rules.map((rule, i) => `${i + 1}. ${rule}`).join("\n")}
 
@@ -144,7 +169,7 @@ Then number every step, and have each step cite the doc section it comes from. T
 2. Pre-flight, then scaffold. First run every read-only check (runtime and package-manager versions against their documented ranges, the generator's \`--help\`) and report every problem in one message before writing anything. Then scaffold exactly as \`docs/ARCHITECTURE.md\` specifies: run the generator in a new, empty temporary folder with only non-interactive flags, copy the generated files into the project root without overwriting any existing file, apply the documented config edits, then install only the dependencies \`docs/ARCHITECTURE.md\` names. No feature code.
 3. Create the Base Harness listed in \`docs/AGENTS_SETUP.md\`.
 4. Check the Harness Inventory against the specs; list any item the specs justify but the inventory lacks as a proposal in the final report instead of creating it.
-5. Create each inventory item as its own file at the paths above, and list it in the \`## Harness\` section of \`AGENTS.md\`.
+5. Create each inventory item as its own file at the paths above, and list it in the \`## Harness\` section of \`AGENTS.md\`. If the confirmed inventory includes \`${skillName}\`, instruct the coding agent to copy the skill body verbatim from its cited template section in \`docs/AGENTS_SETUP.md\` to the skill's destination, excluding the heading and fence around the template.
 6. Run the verification commands and validate every created harness file (JSON and TOML parse, required frontmatter is present, hook scripts run from the project root and from a subfolder), without staging, committing, or creating any other file.
 7. Stop and report every file created and the real result of every check, before implementing \`docs/PLAN.md\`.
 
@@ -183,7 +208,7 @@ const PASTE_TARGET_WORDING: Record<PasteTarget, PasteTargetWording> = {
     generation: (n) =>
       `output \`START.md\` and the ${n} \`docs/*.md\` files, each under a heading with its path and inside its own fenced Markdown block, so I can save them into my repository. If this chat can create downloadable files, also give me all ${n + 1} files as a download, ideally one \`.zip\` that keeps the \`docs/\` folder, with exactly the same content as the blocks. If it can't, the blocks are enough; never show a download link or file you didn't actually create.`,
     begin:
-      "If we have already discussed this project earlier in this conversation, start from that: summarize what you understood in a few bullets, run the first audit, and ask only for what is still missing. Otherwise, ask me to describe the project in a few sentences, then run the first audit.",
+      "If we have already discussed this project earlier in this conversation, or if I provided notes under `## Project Notes` above, start from that: summarize what you understood in a few bullets (confirming anything that looks tentative), run the first audit, and ask only for what is still missing. Otherwise, ask me to describe the project in a few sentences, then run the first audit.",
   },
   "coding-agent": {
     intro:
@@ -199,6 +224,6 @@ const PASTE_TARGET_WORDING: Record<PasteTarget, PasteTargetWording> = {
     afterGeneration:
       "After writing the files, stop and list them. Do not execute `START.md` until I ask you to.",
     begin:
-      "First read any `README.md`, `START.md`, and `docs/*.md` that already exist in the repository. If there are any, summarize what they already settle in a few bullets, run the first audit against them, and ask only for what is still missing. Otherwise, ask me to describe the project in a few sentences, then run the first audit.",
+      "First read any `README.md`, `START.md`, and `docs/*.md` that already exist in the repository. If there are any, or if I provided notes under `## Project Notes` above, summarize what is already settled in a few bullets (confirming anything that looks tentative), run the first audit against them, and ask only for what is still missing. Otherwise, ask me to describe the project in a few sentences, then run the first audit.",
   },
 };

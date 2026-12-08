@@ -1,127 +1,75 @@
+import {
+  AppWindow,
+  ArrowLeft as LucideArrowLeft,
+  ArrowRight as LucideArrowRight,
+  ArrowUpRight as LucideArrowUpRight,
+  Check,
+  Copy,
+  Database,
+  Layers,
+  Mail,
+  MessageSquare,
+  Terminal,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 import { iconProps } from "./styles";
 
 /** Arrow for "Start setup" pills (How it works, footer). Decorative. */
 export function ArrowRight() {
-  return (
-    <svg {...iconProps}>
-      <path d="M5 12h14m0 0-6-6m6 6-6 6" />
-    </svg>
-  );
+  return <LucideArrowRight aria-hidden="true" className={cn("size-4", iconProps.className)} strokeWidth={2} />;
 }
 
 /** Marks a link that opens in a new tab (the link also says so in sr-only text). Decorative. */
 export function ArrowUpRight({ className = iconProps.className }: { className?: string }) {
-  return (
-    <svg {...iconProps} className={className}>
-      <path d="M7 17 17 7m0 0H9m8 0v8" />
-    </svg>
-  );
+  return <LucideArrowUpRight aria-hidden="true" className={cn("size-4", className)} strokeWidth={2} />;
 }
 
 export function CopyIcon() {
-  return (
-    <svg {...iconProps}>
-      <rect x="9" y="9" width="12" height="12" rx="2" />
-      <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
-    </svg>
-  );
+  return <Copy aria-hidden="true" className={cn("size-4", iconProps.className)} strokeWidth={2} />;
 }
 
 export function CheckIcon({ className }: { className?: string }) {
-  return (
-    <svg {...iconProps} className={className ?? iconProps.className}>
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  );
+  return <Check aria-hidden="true" className={cn("size-4", className ?? iconProps.className)} strokeWidth={2} />;
 }
 
 export function MailIcon() {
-  return (
-    <svg {...iconProps}>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="m4 7 8 6 8-6" />
-    </svg>
-  );
+  return <Mail aria-hidden="true" className={cn("size-4", iconProps.className)} strokeWidth={2} />;
 }
 
 /** "← Back to setup". Decorative. */
 export function ArrowLeft() {
-  return (
-    <svg {...iconProps}>
-      <path d="M19 12H5m0 0 6-6m-6 6 6 6" />
-    </svg>
-  );
+  return <LucideArrowLeft aria-hidden="true" className={cn("size-4", iconProps.className)} strokeWidth={2} />;
 }
 
-/* ───────── Option glyphs (setup choices) ─────────
-   One outline set: 24px grid, 1.75 stroke, round caps and joins, so they read as a family. Size comes
-   from className. Decorative: aria-hidden, no <title>. */
+/* ───────── Option glyphs (setup choices) ───────── */
 
 interface GlyphProps {
   className?: string;
 }
 
-const glyph = (className?: string) =>
-  ({
-    "aria-hidden": true,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.75,
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    className,
-  }) as const;
-
 /** Monorepo: stacked layers. */
 export function StackGlyph({ className }: GlyphProps) {
-  return (
-    <svg {...glyph(className)}>
-      <path d="M12 3.5 3.5 8 12 12.5 20.5 8z" />
-      <path d="m3.5 12 8.5 4.5 8.5-4.5" />
-      <path d="m3.5 16 8.5 4.5 8.5-4.5" />
-    </svg>
-  );
+  return <Layers aria-hidden="true" className={className} strokeWidth={1.75} />;
 }
 
 /** Frontend: a browser window. */
 export function BrowserGlyph({ className }: GlyphProps) {
-  return (
-    <svg {...glyph(className)}>
-      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
-      <path d="M3 9h18M6.5 6.75h.01M9 6.75h.01" />
-    </svg>
-  );
+  return <AppWindow aria-hidden="true" className={className} strokeWidth={1.75} />;
 }
 
 /** Backend: a database. */
 export function DatabaseGlyph({ className }: GlyphProps) {
-  return (
-    <svg {...glyph(className)}>
-      <ellipse cx="12" cy="6" rx="7.5" ry="2.75" />
-      <path d="M4.5 6v12c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75V6" />
-      <path d="M4.5 12c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75" />
-    </svg>
-  );
+  return <Database aria-hidden="true" className={className} strokeWidth={1.75} />;
 }
 
 /** AI chat: a speech bubble. */
 export function ChatGlyph({ className }: GlyphProps) {
-  return (
-    <svg {...glyph(className)}>
-      <path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.3a8 8 0 1 1 15.1-4.2z" />
-    </svg>
-  );
+  return <MessageSquare aria-hidden="true" className={className} strokeWidth={1.75} />;
 }
 
 /** Coding agent: a terminal prompt. */
 export function TerminalGlyph({ className }: GlyphProps) {
-  return (
-    <svg {...glyph(className)}>
-      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
-      <path d="m7.5 9.5 2.5 2.5-2.5 2.5M12.5 14.5H16" />
-    </svg>
-  );
+  return <Terminal aria-hidden="true" className={className} strokeWidth={1.75} />;
 }
 
 /** LinkedIn's "in" mark, filled, sized like the GitHub mark. Decorative. */

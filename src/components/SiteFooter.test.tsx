@@ -15,7 +15,7 @@ describe("SiteFooter landmarks", () => {
 
   it("has the tagline and the copyright line", () => {
     const { container } = render(<SiteFooter />);
-    expect(screen.getByText("A spec gate before your agent writes code.")).toBeTruthy();
+    expect(screen.getByText("Plan and lock your specs before your agent writes code.")).toBeTruthy();
     const copyright = [...container.querySelectorAll("p")].find((p) => p.textContent?.startsWith("© 2026 Before_Agents"));
     expect(copyright).toBeDefined();
   });

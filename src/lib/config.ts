@@ -58,7 +58,11 @@ export const AGENT_MODE_OPTIONS: Record<AgentMode, OptionDisplay> = {
 /** Display copy for the paste-target choice (UI only). */
 export const PASTE_TARGET_OPTIONS: Record<PasteTarget, OptionDisplay> = {
   chatbot: { label: "AI chat", description: "A new chat, or one where you've already discussed the project" },
-  "coding-agent": { label: "Coding agent", description: "In your repository; it writes the docs to disk itself" },
+  "coding-agent": {
+    label: "Coding agent",
+    description: "In your repository; it writes the docs to disk itself",
+    badge: "Recommended",
+  },
 };
 
 /** What the user does after copying the prompt, per paste target (docs/FLOWS.md Flow 1). */
@@ -79,8 +83,9 @@ export const PASTE_TARGET_STEPS: Record<PasteTarget, readonly string[]> = {
 
 export const DEFAULT_TOPOLOGY: Topology = "monorepo";
 export const DEFAULT_AGENT_MODE: AgentMode = "multi-agent";
-export const DEFAULT_PASTE_TARGET: PasteTarget = "chatbot";
+export const DEFAULT_PASTE_TARGET: PasteTarget = "coding-agent";
 export const EMPTY_NOTES_TEXT = "None yet";
+export const PROJECT_NOTES_MAX_LENGTH = 3000;
 
 export const DEFAULT_PROMPT_OPTIONS: PromptOptions = {
   topology: DEFAULT_TOPOLOGY,
@@ -120,6 +125,31 @@ export function normalizePasteTarget(value: unknown): PasteTarget {
 export function normalizeNotes(value: unknown): string {
   if (typeof value !== "string") return "";
   return value.replace(/\r\n?/g, "\n").trim();
+}
+
+export interface ProjectNotesValidation {
+  length: number;
+  maxLength: number;
+  overBy: number;
+  isOverLimit: boolean;
+}
+
+const CHARACTER_COUNT_FORMAT = new Intl.NumberFormat("en-US");
+
+export function formatCharacterCount(count: number): string {
+  return CHARACTER_COUNT_FORMAT.format(count);
+}
+
+/** Measures raw notes length (with normalized line endings) against PROJECT_NOTES_MAX_LENGTH. */
+export function validateProjectNotes(value: unknown): ProjectNotesValidation {
+  const length = typeof value === "string" ? value.replace(/\r\n?/g, "\n").length : 0;
+  const overBy = Math.max(0, length - PROJECT_NOTES_MAX_LENGTH);
+  return {
+    length,
+    maxLength: PROJECT_NOTES_MAX_LENGTH,
+    overBy,
+    isOverLimit: overBy > 0,
+  };
 }
 
 /** Text shown in rendered output: empty/whitespace-only notes become `None yet`. */

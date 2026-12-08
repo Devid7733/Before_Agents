@@ -48,8 +48,8 @@ describe("OptionGroup", () => {
 
   it("reflects the current value", () => {
     renderGroup();
-    expect((screen.getByRole("radio", { name: "Solo" }) as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByRole("radio", { name: "Multi-Agent" }) as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByRole("radio", { name: "Solo" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Multi-Agent" }).getAttribute("aria-checked")).toBe("false");
   });
 
   describe("badges", () => {
@@ -157,7 +157,7 @@ describe("OptionGroup", () => {
       render(<Harness />);
       const before = { a: screen.getByText("3 tools").className, b: screen.getByText("Anthropic").className };
       await userEvent.setup().click(screen.getByRole("radio", { name: "Multi-Agent" }));
-      expect((screen.getByRole("radio", { name: "Multi-Agent" }) as HTMLInputElement).checked).toBe(true);
+      expect(screen.getByRole("radio", { name: "Multi-Agent" }).getAttribute("aria-checked")).toBe("true");
       expect(screen.getByText("3 tools").className).toBe(before.a);
       expect(screen.getByText("Anthropic").className).toBe(before.b);
       expect(before.a).toContain("bg-badge-accent");

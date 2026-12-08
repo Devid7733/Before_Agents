@@ -6,7 +6,8 @@
 // - Claude Code: code.claude.com/docs/en/{memory,skills,sub-agents,hooks}
 // - OpenAI Codex: developers.openai.com/codex/{skills,subagents,hooks}
 // - Google Antigravity: antigravity.google/docs/{rules,subagents,hooks}
-import type { AgentMode } from "./config";
+import { TOKEN_EFFICIENCY_SKILL } from "@/templates/token-efficiency";
+import { TOPOLOGY_LABELS, type AgentMode, type Topology } from "./config";
 
 export const HARNESS_TOOLS = ["claude", "codex", "antigravity"] as const;
 export type HarnessTool = (typeof HARNESS_TOOLS)[number];
@@ -23,6 +24,17 @@ export const MODE_TOOLS: Record<AgentMode, readonly HarnessTool[]> = {
   claude: ["claude"],
   codex: ["codex"],
   antigravity: ["antigravity"],
+};
+
+const CLAUDE_IGNORES = ["CLAUDE.local.md", ".claude/settings.local.json"];
+const CODEX_IGNORES = [".codex/*.local.*"];
+
+/** Local override files each agent mode should keep out of Git. */
+export const LOCAL_IGNORES: Record<AgentMode, readonly string[]> = {
+  "multi-agent": [...CLAUDE_IGNORES, ...CODEX_IGNORES],
+  claude: CLAUDE_IGNORES,
+  codex: CODEX_IGNORES,
+  antigravity: [],
 };
 
 export const ARTIFACT_KINDS = ["rule", "skill", "agent", "hook"] as const;
@@ -197,10 +209,11 @@ export interface BaseHarnessFile {
 
 /**
  * Files every repo in the mode gets before any inventory item: the entry points each coding agent
- * loads, plus config. `AGENTS.md` is shared by all three tools (Claude Code reaches it via CLAUDE.md).
+ * loads, config, and `.gitignore` exclusions for local overrides.
  */
 export function baseHarnessFiles(agentMode: AgentMode): BaseHarnessFile[] {
   const tools = MODE_TOOLS[agentMode];
+  const localIgnores = LOCAL_IGNORES[agentMode];
   const files: BaseHarnessFile[] = [
     {
       path: "AGENTS.md",
@@ -224,6 +237,13 @@ export function baseHarnessFiles(agentMode: AgentMode): BaseHarnessFile[] {
       contents: "a relative link to `../.agents/skills` so Claude Code reads the shared skills (copy the folder if links are not supported)",
     });
   }
+  files.push({
+    path: ".gitignore",
+    contents:
+      localIgnores.length > 0
+        ? `build/dependency ignores and local override exclusions (${localIgnores.map(code).join(", ")}), creating or appending so existing ignores are kept`
+        : "build and dependency ignores, creating or appending so existing ignores are kept",
+  });
   return files;
 }
 
@@ -240,4 +260,152 @@ export function renderKindGuide(): string {
     const info = ARTIFACT_KIND_INFO[kind];
     return `- **${info.plural}**: ${info.purpose}. Derive them from ${info.derivedFrom}.`;
   }).join("\n");
+}
+
+export interface StarterCatalogItem {
+  name: string;
+  description: string;
+  /** True when only proposed if the project's stack or scope matches; false for universal topology defaults. */
+  conditional?: boolean;
+}
+
+export interface TopologyStarterCatalog {
+  agents: readonly StarterCatalogItem[];
+  skills: readonly StarterCatalogItem[];
+}
+
+const SHARED_UNIVERSAL_AGENTS: readonly StarterCatalogItem[] = [
+  { name: "code-reviewer", description: "reviews diffs for correctness, regressions, edge cases, and repo rules (read-only and search tools)" },
+  { name: "debugger", description: "isolates root causes of failing tests, stack traces, and runtime bugs" },
+  { name: "security-auditor", description: "audits auth, access control, input validation, secrets handling, and dependencies (read-only tools)" },
+  { name: "test-automator", description: "writes and maintains automated unit, integration, and verification tests" },
+];
+
+const PERFORMANCE_ENGINEER: StarterCatalogItem = {
+  name: "performance-engineer",
+  description: "profiles slow queries, rendering, bundle size, caching, and runtime bottlenecks (when performance budgets apply)",
+  conditional: true,
+};
+
+const BACKEND_AGENT: StarterCatalogItem = {
+  name: "backend-developer",
+  description: "implements server endpoints, business logic, data access, and migrations",
+};
+
+const FRONTEND_AGENT: StarterCatalogItem = {
+  name: "frontend-developer",
+  description: "builds UI components, client state, routing, accessibility, and API integration",
+};
+
+const API_DESIGNER_CORE: StarterCatalogItem = {
+  name: "api-designer",
+  description: "designs REST/GraphQL/RPC contracts, validation schemas, auth patterns, and versioning",
+};
+
+const SHARED_UNIVERSAL_SKILLS: readonly StarterCatalogItem[] = [
+  { name: "handoff", description: "writes concise session handoff notes when pausing work or passing a slice to another agent" },
+  TOKEN_EFFICIENCY_SKILL,
+];
+
+const BACKEND_UNIVERSAL_SKILLS: readonly StarterCatalogItem[] = [
+  { name: "tdd", description: "red-green-refactor workflow for building features and fixing bugs test-first" },
+  { name: "security-and-hardening", description: "checklist for input validation, auth/session safety, OWASP protections, secrets, and dependency triage" },
+];
+
+const BACKEND_CONDITIONAL_SKILLS: readonly StarterCatalogItem[] = [
+  { name: "supabase", description: "Supabase database, Auth, RLS, Edge Functions, Storage, and SSR client patterns (if using Supabase)", conditional: true },
+  { name: "better-auth-best-practices", description: "Better Auth server/client config, database adapters, sessions, and plugins (if using Better Auth)", conditional: true },
+  { name: "pytest-skill", description: "Python `pytest` fixtures, parametrize, markers, mocking, and `conftest` patterns (if using Python/`pytest`)", conditional: true },
+  { name: "context7", description: "current library and framework docs lookup when APIs need verification (if Context7 is used)", conditional: true },
+];
+
+const FRONTEND_UNIVERSAL_SKILLS: readonly StarterCatalogItem[] = [
+  { name: "frontend-design", description: "intentional visual direction, typography, layout hierarchy, and avoiding templated UI defaults" },
+  { name: "emil-design-eng", description: "UI polish, micro-interactions, transitions, hover/press states, and component feel" },
+  { name: "web-design-guidelines", description: "UI accessibility, semantic HTML, keyboard navigation, and web UX review" },
+];
+
+const FRONTEND_CONDITIONAL_SKILLS: readonly StarterCatalogItem[] = [
+  { name: "playwright-skill", description: "browser E2E automation, responsive checks, screenshots, and flow verification (if using Playwright)", conditional: true },
+  { name: "diagram-design", description: "architecture, flow, state, and ER diagrams as clean HTML/SVG (if the project creates diagrams)", conditional: true },
+];
+
+/** Curated starter Agents and Skills per topology, used by GATEKEEPER_PROMPT.md. */
+export const STARTER_CATALOG: Record<Topology, TopologyStarterCatalog> = {
+  monorepo: {
+    agents: [
+      { name: "fullstack-developer", description: "builds end-to-end vertical slices spanning database, API, shared types, and UI" },
+      FRONTEND_AGENT,
+      BACKEND_AGENT,
+      ...SHARED_UNIVERSAL_AGENTS,
+      { ...API_DESIGNER_CORE, description: `${API_DESIGNER_CORE.description} (when API surface is large)`, conditional: true },
+      PERFORMANCE_ENGINEER,
+    ],
+    skills: [
+      ...SHARED_UNIVERSAL_SKILLS,
+      ...BACKEND_UNIVERSAL_SKILLS,
+      ...FRONTEND_UNIVERSAL_SKILLS,
+      ...FRONTEND_CONDITIONAL_SKILLS,
+      ...BACKEND_CONDITIONAL_SKILLS,
+    ],
+  },
+  frontend: {
+    agents: [
+      FRONTEND_AGENT,
+      ...SHARED_UNIVERSAL_AGENTS,
+      {
+        name: "design-bridge",
+        description: "translates an external design spec or brand reference into UI styling tokens and guidelines (when matching an existing design system)",
+        conditional: true,
+      },
+      PERFORMANCE_ENGINEER,
+    ],
+    skills: [
+      ...SHARED_UNIVERSAL_SKILLS,
+      ...FRONTEND_UNIVERSAL_SKILLS,
+      ...FRONTEND_CONDITIONAL_SKILLS,
+    ],
+  },
+  backend: {
+    agents: [
+      BACKEND_AGENT,
+      API_DESIGNER_CORE,
+      ...SHARED_UNIVERSAL_AGENTS,
+      PERFORMANCE_ENGINEER,
+    ],
+    skills: [
+      ...SHARED_UNIVERSAL_SKILLS,
+      ...BACKEND_UNIVERSAL_SKILLS,
+      ...BACKEND_CONDITIONAL_SKILLS,
+    ],
+  },
+};
+
+function renderCatalogGroup(label: string, items: readonly StarterCatalogItem[]): string[] {
+  const universal = items.filter((item) => !item.conditional);
+  const conditional = items.filter((item) => item.conditional);
+  const lines = [`**Starter ${label}:**`];
+  if (universal.length > 0) {
+    lines.push("- **Universal defaults:**");
+    for (const item of universal) lines.push(`  - ${code(item.name)} — ${item.description}`);
+  }
+  if (conditional.length > 0) {
+    lines.push("- **Optional / stack-conditional (propose only when applicable):**");
+    for (const item of conditional) lines.push(`  - ${code(item.name)} — ${item.description}`);
+  }
+  return lines;
+}
+
+/** Markdown starter catalog filtered to the locked project topology. */
+export function renderStarterCatalog(topology: Topology): string {
+  const label = TOPOLOGY_LABELS[topology];
+  const catalog = STARTER_CATALOG[topology];
+  return [
+    `### Recommended Starter Catalog (${label})`,
+    `Use this ${label.toLowerCase()} catalog as starting candidates alongside anything else the specs justify. Include **Universal defaults** when proposing Agents and Skills, and propose **Optional / stack-conditional** items only when the project's stack or scope matches them. Never add any catalog item silently: confirm or drop each one with me by number (or as a delegated group under rule 4), cite its source doc section (or confirmed workflow), and list skipped candidates under "Considered, not needed". When writing each confirmed item, make its file self-contained in the target format above (inline needed checklists or steps instead of referencing external helper files, and omit another coding agent's tool or model fields).`,
+    "",
+    ...renderCatalogGroup("Agents", catalog.agents),
+    "",
+    ...renderCatalogGroup("Skills", catalog.skills),
+  ].join("\n");
 }

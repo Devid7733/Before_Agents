@@ -5,6 +5,7 @@ import {
   AGENT_MODES,
   DEFAULT_PASTE_TARGET,
   DEFAULT_PROMPT_OPTIONS,
+  formatCharacterCount,
   isPasteTarget,
   normalizeAgentMode,
   normalizeNotes,
@@ -14,8 +15,10 @@ import {
   PASTE_TARGET_OPTIONS,
   PASTE_TARGET_STEPS,
   PASTE_TARGETS,
+  PROJECT_NOTES_MAX_LENGTH,
   renderNotes,
   TOPOLOGIES,
+  validateProjectNotes,
 } from "./config";
 
 describe("normalizeTopology", () => {
@@ -33,7 +36,7 @@ describe("normalizeAgentMode", () => {
     expect(normalizeAgentMode(m)).toBe(m);
   });
 
-  it.each([undefined, null, "", "Claude", "cursor", {}])("falls back to multi-agent for %s", (v) => {
+  it.each([undefined, null, "", "Claude", "cursor", "windsurf", {}])("falls back to multi-agent for %s", (v) => {
     expect(normalizeAgentMode(v)).toBe("multi-agent");
   });
 });
@@ -50,26 +53,67 @@ describe("notes", () => {
   });
 });
 
+describe("validateProjectNotes", () => {
+  it("uses a 3,000-character limit and formats counts with commas", () => {
+    expect(PROJECT_NOTES_MAX_LENGTH).toBe(3000);
+    expect(formatCharacterCount(0)).toBe("0");
+    expect(formatCharacterCount(3000)).toBe("3,000");
+    expect(formatCharacterCount(3240)).toBe("3,240");
+  });
+
+  it("accepts empty, non-string, and notes up to the exact limit", () => {
+    expect(validateProjectNotes("")).toEqual({ length: 0, maxLength: 3000, overBy: 0, isOverLimit: false });
+    expect(validateProjectNotes(undefined)).toEqual({ length: 0, maxLength: 3000, overBy: 0, isOverLimit: false });
+    expect(validateProjectNotes("a".repeat(3000))).toEqual({
+      length: 3000,
+      maxLength: 3000,
+      overBy: 0,
+      isOverLimit: false,
+    });
+  });
+
+  it("reports overBy when notes exceed 3,000 characters and normalizes CRLF before counting", () => {
+    expect(validateProjectNotes("a".repeat(3001))).toEqual({
+      length: 3001,
+      maxLength: 3000,
+      overBy: 1,
+      isOverLimit: true,
+    });
+    expect(validateProjectNotes("a".repeat(3240))).toEqual({
+      length: 3240,
+      maxLength: 3000,
+      overBy: 240,
+      isOverLimit: true,
+    });
+    expect(validateProjectNotes("a\r\n".repeat(1500))).toEqual({
+      length: 3000,
+      maxLength: 3000,
+      overBy: 0,
+      isOverLimit: false,
+    });
+  });
+});
+
 describe("normalizePromptOptions", () => {
   it("returns defaults when called with nothing", () => {
     expect(normalizePromptOptions()).toEqual(DEFAULT_PROMPT_OPTIONS);
   });
 
-  it("defaults the paste target to chatbot", () => {
-    expect(DEFAULT_PASTE_TARGET).toBe("chatbot");
-    expect(DEFAULT_PROMPT_OPTIONS.pasteTarget).toBe("chatbot");
+  it("defaults the paste target to coding-agent", () => {
+    expect(DEFAULT_PASTE_TARGET).toBe("coding-agent");
+    expect(DEFAULT_PROMPT_OPTIONS.pasteTarget).toBe("coding-agent");
   });
 
   it("keeps a valid paste target and repairs an invalid one", () => {
-    expect(normalizePromptOptions({ pasteTarget: "coding-agent" }).pasteTarget).toBe("coding-agent");
-    expect(normalizePromptOptions({ pasteTarget: "bogus" }).pasteTarget).toBe("chatbot");
+    expect(normalizePromptOptions({ pasteTarget: "chatbot" }).pasteTarget).toBe("chatbot");
+    expect(normalizePromptOptions({ pasteTarget: "bogus" }).pasteTarget).toBe("coding-agent");
   });
 
   it("repairs invalid fields independently", () => {
     expect(normalizePromptOptions({ topology: "backend", agentMode: "nope", projectNotes: "  x " })).toEqual({
       topology: "backend",
       agentMode: "multi-agent",
-      pasteTarget: "chatbot",
+      pasteTarget: "coding-agent",
       projectNotes: "x",
     });
   });
@@ -108,10 +152,9 @@ describe("AGENT_MODE_OPTIONS", () => {
     }
   });
 
-  it("leaves the paste targets without a badge", () => {
-    for (const target of PASTE_TARGETS) {
-      expect(PASTE_TARGET_OPTIONS[target].badge).toBeUndefined();
-    }
+  it("badges coding-agent as Recommended and leaves AI chat without a badge", () => {
+    expect(PASTE_TARGET_OPTIONS["coding-agent"].badge).toBe("Recommended");
+    expect(PASTE_TARGET_OPTIONS.chatbot.badge).toBeUndefined();
   });
 
   it("leaves the prompt label for multi-agent unchanged", () => {
@@ -125,8 +168,8 @@ describe("normalizePasteTarget", () => {
     expect(isPasteTarget(t)).toBe(true);
   });
 
-  it.each([undefined, null, "", "Chatbot", "coding_agent", 42, {}])("falls back to chatbot for %j", (v) => {
-    expect(normalizePasteTarget(v)).toBe("chatbot");
+  it.each([undefined, null, "", "Chatbot", "coding_agent", 42, {}])("falls back to coding-agent for %j", (v) => {
+    expect(normalizePasteTarget(v)).toBe("coding-agent");
     expect(isPasteTarget(v)).toBe(false);
   });
 });

@@ -2,8 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PASTE_TARGET_STEPS } from "@/lib/config";
-import { Configurator } from "./Configurator";
+import { PASTE_TARGET_STEPS, PROJECT_NOTES_MAX_LENGTH } from "@/lib/config";
+import { Configurator, GENERATE_DELAY_MS } from "./Configurator";
 
 const NOTES = "Internal admin dashboard for the ops team";
 const ORIGINAL_CLIPBOARD = Object.getOwnPropertyDescriptor(window.navigator, "clipboard");
@@ -18,12 +18,20 @@ function setup() {
 
 async function generate(user: ReturnType<typeof setup>) {
   await user.click(screen.getByRole("button", { name: "Generate prompt" }));
+  await screen.findByLabelText("GATEKEEPER_PROMPT.md preview");
 }
 
 // user-event hangs under fake timers, so those tests click with fireEvent and flush the async copy handler.
 async function clickSync(name: string) {
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name }));
+  });
+}
+
+async function generateWithFakeTimers() {
+  await clickSync("Generate prompt");
+  await act(async () => {
+    vi.advanceTimersByTime(GENERATE_DELAY_MS);
   });
 }
 
@@ -46,6 +54,15 @@ afterEach(() => {
 });
 
 describe("Configurator setup → prompt flow", () => {
+  it("describes how notes are shared when using the Project notes field", () => {
+    render(<Configurator />);
+
+    screen.getByRole("textbox", {
+      name: /Project notes/,
+      description: /included in the prompt you share with your AI tool/,
+    });
+  });
+
   it("carries the chosen topology, agent mode and notes into the generated prompt", async () => {
     const user = setup();
     render(<Configurator />);
@@ -77,12 +94,98 @@ describe("Configurator setup → prompt flow", () => {
     await generate(user);
     await user.click(screen.getByRole("button", { name: "Edit setup" }));
 
-    expect((screen.getByLabelText("Backend") as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByLabelText("OpenAI Codex") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByLabelText("Backend").getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByLabelText("OpenAI Codex").getAttribute("aria-checked")).toBe("true");
     expect((screen.getByLabelText(/Project notes/) as HTMLTextAreaElement).value).toBe(NOTES);
 
     await generate(user);
     expect(promptPre().textContent).toContain("- **Project Topology:** Backend");
+  });
+
+  it("shows a brief Generating... state, prevents double submit, and cleans up timer on unmount", async () => {
+    vi.useFakeTimers();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { unmount } = render(<Configurator />);
+
+    const form = screen.getByRole("button", { name: "Generate prompt" }).closest("form")!;
+    await clickSync("Generate prompt");
+
+    const loadingBtn = screen.getByRole("button", { name: "Generating..." }) as HTMLButtonElement;
+    expect(loadingBtn.disabled).toBe(true);
+    expect(loadingBtn.getAttribute("aria-busy")).toBe("true");
+    expect(screen.queryByLabelText("GATEKEEPER_PROMPT.md preview")).toBeNull();
+
+    // Repeated submit while generating is ignored.
+    fireEvent.submit(form);
+    expect(screen.getByRole("button", { name: "Generating..." })).toBeTruthy();
+
+    // Unmounting before completion clears the pending timer without React warnings.
+    unmount();
+    await act(async () => {
+      vi.advanceTimersByTime(GENERATE_DELAY_MS);
+    });
+    expect(error).not.toHaveBeenCalled();
+  });
+});
+
+describe("Project notes validation", () => {
+  it("shows a live character counter out of 3,000 and allows notes up to the limit", async () => {
+    render(<Configurator />);
+    const textarea = screen.getByLabelText(/Project notes/) as HTMLTextAreaElement;
+    const generateBtn = screen.getByRole("button", { name: "Generate prompt" }) as HTMLButtonElement;
+
+    expect(screen.getByText("0 / 3,000 characters")).toBeTruthy();
+    expect(textarea.getAttribute("aria-invalid")).toBeNull();
+    expect(generateBtn.disabled).toBe(false);
+
+    const exact = "x".repeat(PROJECT_NOTES_MAX_LENGTH);
+    fireEvent.change(textarea, { target: { value: exact } });
+
+    expect(screen.getByText("3,000 / 3,000 characters")).toBeTruthy();
+    expect(textarea.getAttribute("aria-invalid")).toBeNull();
+    expect(screen.queryByText(/Shorten your notes/)).toBeNull();
+    expect(generateBtn.disabled).toBe(false);
+
+    fireEvent.click(generateBtn);
+    expect((await screen.findByLabelText("GATEKEEPER_PROMPT.md preview")).textContent).toContain(exact);
+  });
+
+  it("preserves pasted text over 3,000 characters, shows the excess count, and blocks generation until trimmed", async () => {
+    render(<Configurator />);
+    const textarea = screen.getByLabelText(/Project notes/) as HTMLTextAreaElement;
+    const generateBtn = screen.getByRole("button", { name: "Generate prompt" }) as HTMLButtonElement;
+
+    const oneOver = "a".repeat(PROJECT_NOTES_MAX_LENGTH + 1);
+    fireEvent.change(textarea, { target: { value: oneOver } });
+
+    expect(textarea.value).toBe(oneOver);
+    expect(textarea.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText("3,001 / 3,000 characters")).toBeTruthy();
+    expect(
+      screen.getByText("Shorten your notes by 1 character. Share the full brief during the AI interview."),
+    ).toBeTruthy();
+    expect(generateBtn.disabled).toBe(true);
+
+    const manyOver = "b".repeat(PROJECT_NOTES_MAX_LENGTH + 240);
+    fireEvent.change(textarea, { target: { value: manyOver } });
+    expect(screen.getByText("3,240 / 3,000 characters")).toBeTruthy();
+    expect(
+      screen.getByText("Shorten your notes by 240 characters. Share the full brief during the AI interview."),
+    ).toBeTruthy();
+
+    // Even a programmatic form submit cannot advance while over the limit.
+    fireEvent.submit(textarea.form!);
+    expect(screen.queryByLabelText("GATEKEEPER_PROMPT.md preview")).toBeNull();
+
+    // Trimming back within 3,000 characters clears the error and re-enables Generate prompt.
+    const trimmed = "b".repeat(PROJECT_NOTES_MAX_LENGTH);
+    fireEvent.change(textarea, { target: { value: trimmed } });
+    expect(textarea.getAttribute("aria-invalid")).toBeNull();
+    expect(screen.queryByText(/Shorten your notes/)).toBeNull();
+    expect(generateBtn.disabled).toBe(false);
+
+    fireEvent.click(generateBtn);
+    expect((await screen.findByLabelText("GATEKEEPER_PROMPT.md preview")).textContent).toContain(trimmed);
   });
 });
 
@@ -101,31 +204,24 @@ function expectNextSteps(target: "chatbot" | "coding-agent") {
 }
 
 describe("paste target", () => {
-  it("offers a Where-will-you-paste radio group with AI chat selected by default", () => {
+  it("offers a Where-will-you-paste radio group with Coding agent selected by default and marked Recommended", () => {
     render(<Configurator />);
     const group = screen.getByRole("group", { name: "Where will you paste the prompt?" });
-    expect((within(group).getByRole("radio", { name: "AI chat" }) as HTMLInputElement).checked).toBe(true);
-    expect((within(group).getByRole("radio", { name: "Coding agent" }) as HTMLInputElement).checked).toBe(false);
+    const codingAgent = within(group).getByRole("radio", { name: "Coding agent" });
+    const aiChat = within(group).getByRole("radio", { name: "AI chat" });
+    expect(codingAgent.getAttribute("aria-checked")).toBe("true");
+    expect(aiChat.getAttribute("aria-checked")).toBe("false");
+
+    const describedByIds = (codingAgent.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean);
+    expect(describedByIds.map((id) => document.getElementById(id)?.textContent)).toEqual([
+      "Recommended",
+      "In your repository; it writes the docs to disk itself",
+    ]);
   });
 
-  it("defaults to the AI chat prompt, summary, next steps and lede", async () => {
+  it("defaults to the Coding agent prompt, summary, next steps and lede", async () => {
     const user = setup();
     render(<Configurator />);
-    await generate(user);
-
-    const text = promptPre().textContent ?? "";
-    expect(text).toContain("inside its own fenced Markdown block");
-    expect(text).not.toContain("Do not execute `START.md`");
-    const setupRegion = screen.getByRole("region", { name: "Setup" });
-    expect(within(setupRegion).getByText("Paste into").nextElementSibling?.textContent).toBe("AI chat");
-    expectNextSteps("chatbot");
-    expect(screen.getByText(CHATBOT_LEDE)).toBeTruthy();
-  });
-
-  it("switches the prompt, summary, next steps and lede for Coding agent", async () => {
-    const user = setup();
-    render(<Configurator />);
-    await user.click(screen.getByRole("radio", { name: "Coding agent" }));
     await generate(user);
 
     const text = promptPre().textContent ?? "";
@@ -138,17 +234,32 @@ describe("paste target", () => {
     expect(screen.getByText(CODING_AGENT_LEDE)).toBeTruthy();
   });
 
-  it("keeps Coding agent selected through Edit setup and regenerates the same output", async () => {
+  it("switches the prompt, summary, next steps and lede for AI chat", async () => {
     const user = setup();
     render(<Configurator />);
-    await user.click(screen.getByRole("radio", { name: "Coding agent" }));
+    await user.click(screen.getByRole("radio", { name: "AI chat" }));
+    await generate(user);
+
+    const text = promptPre().textContent ?? "";
+    expect(text).toContain("inside its own fenced Markdown block");
+    expect(text).not.toContain("Do not execute `START.md`");
+    const setupRegion = screen.getByRole("region", { name: "Setup" });
+    expect(within(setupRegion).getByText("Paste into").nextElementSibling?.textContent).toBe("AI chat");
+    expectNextSteps("chatbot");
+    expect(screen.getByText(CHATBOT_LEDE)).toBeTruthy();
+  });
+
+  it("keeps AI chat selected through Edit setup and regenerates the same output", async () => {
+    const user = setup();
+    render(<Configurator />);
+    await user.click(screen.getByRole("radio", { name: "AI chat" }));
     await generate(user);
     await user.click(screen.getByRole("button", { name: "Edit setup" }));
 
-    expect((screen.getByRole("radio", { name: "Coding agent" }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("radio", { name: "AI chat" }).getAttribute("aria-checked")).toBe("true");
     await generate(user);
-    expect(promptPre().textContent).toContain("Do not execute `START.md` until I ask you to.");
-    expect(screen.getByText(CODING_AGENT_LEDE)).toBeTruthy();
+    expect(promptPre().textContent).toContain("inside its own fenced Markdown block");
+    expect(screen.getByText(CHATBOT_LEDE)).toBeTruthy();
   });
 });
 
@@ -170,7 +281,7 @@ describe("PromptView export actions", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     setClipboard({ writeText });
     render(<Configurator />);
-    await clickSync("Generate prompt");
+    await generateWithFakeTimers();
 
     await clickSync("Copy prompt");
     expect(writeText).toHaveBeenCalledWith(promptPre().textContent);
@@ -190,7 +301,7 @@ describe("PromptView export actions", () => {
     vi.useFakeTimers();
     setClipboard({ writeText: vi.fn().mockResolvedValue(undefined) });
     render(<Configurator />);
-    await clickSync("Generate prompt");
+    await generateWithFakeTimers();
 
     await clickSync("Copy prompt");
     await act(async () => {

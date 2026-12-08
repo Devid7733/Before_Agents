@@ -36,6 +36,7 @@ async function toPromptStep() {
     </>,
   );
   await user.click(screen.getByRole("button", { name: "Generate prompt" }));
+  await screen.findByRole("heading", { level: 1, name: /GATEKEEPER_PROMPT\.md is ready/ });
   expect(screen.queryByRole("button", { name: "Generate prompt" })).toBeNull();
   return { user, nav: within(screen.getByRole("navigation", { name: "Footer" })) };
 }
@@ -45,9 +46,9 @@ describe("footer links on the prompt step", () => {
     const { user, nav } = await toPromptStep();
     await user.click(nav.getByRole("link", { name: "Start setup" }));
     expect(screen.getByRole("button", { name: "Generate prompt" })).toBeTruthy();
-    const active = document.activeElement as HTMLInputElement;
-    expect(active.type).toBe("radio");
-    expect(active.checked).toBe(true);
+    const active = document.activeElement as HTMLElement;
+    expect(active.getAttribute("role")).toBe("radio");
+    expect(active.getAttribute("aria-checked")).toBe("true");
     expect(active.closest("form")).not.toBeNull();
     expect(scrollIntoView).toHaveBeenCalled();
   });
@@ -142,6 +143,7 @@ describe("header links on the prompt step", () => {
     await user.click(screen.getByRole("radio", { name: /Backend/ }));
     await user.click(screen.getByRole("radio", { name: /Coding agent/ }));
     await user.click(screen.getByRole("button", { name: "Generate prompt" }));
+    await screen.findByRole("heading", { level: 1, name: /GATEKEEPER_PROMPT\.md is ready/ });
     expect(screen.queryByRole("button", { name: "Generate prompt" })).toBeNull();
     return { user, nav: within(screen.getByRole("navigation", { name: "Main" })) };
   }
@@ -153,18 +155,30 @@ describe("header links on the prompt step", () => {
     const active = document.activeElement as HTMLElement;
     expect(active.getAttribute("role")).toBe("tab");
     expect(active.getAttribute("aria-selected")).toBe("true");
-    expect((screen.getByRole("radio", { name: /Backend/ }) as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByRole("radio", { name: /Coding agent/ }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("radio", { name: /Backend/ }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: /Coding agent/ }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("Start setup returns to setup, focuses the checked radio and keeps the choices", async () => {
     const { user, nav } = await fromHeader();
     await user.click(nav.getByRole("link", { name: "Start setup" }));
-    const active = document.activeElement as HTMLInputElement;
-    expect(active.type).toBe("radio");
-    expect(active.checked).toBe(true);
-    expect((screen.getByRole("radio", { name: /Backend/ }) as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByRole("radio", { name: /Coding agent/ }) as HTMLInputElement).checked).toBe(true);
+    const active = document.activeElement as HTMLElement;
+    expect(active.getAttribute("role")).toBe("radio");
+    expect(active.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: /Backend/ }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: /Coding agent/ }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("FAQ returns to setup, scrolls to #faq, focuses the first FAQ trigger and keeps the choices", async () => {
+    const { user, nav } = await fromHeader();
+    await user.click(nav.getByRole("link", { name: "FAQ" }));
+    expect(screen.getByRole("button", { name: "Generate prompt" })).toBeTruthy();
+    const active = document.activeElement as HTMLElement;
+    expect(active.getAttribute("data-slot")).toBe("accordion-trigger");
+    expect(active.closest("section#faq")).not.toBeNull();
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(screen.getByRole("radio", { name: /Backend/ }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: /Coding agent/ }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("a modifier-click on a header link does not switch steps", async () => {

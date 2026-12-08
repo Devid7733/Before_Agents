@@ -85,12 +85,12 @@ describe("setupSummary", () => {
 
 describe("formatSetupChoices", () => {
   it("joins the default choices into one line", () => {
-    expect(formatSetupChoices(setupSummary(DEFAULT_PROMPT_OPTIONS))).toBe("Monorepo · Multi-Agent · AI chat");
+    expect(formatSetupChoices(setupSummary(DEFAULT_PROMPT_OPTIONS))).toBe("Monorepo · Multi-Agent · Coding agent");
   });
 
   it("joins with the shared separator", () => {
-    const summary = setupSummary(withOptions({ topology: "backend", agentMode: "codex", pasteTarget: "coding-agent" }));
+    const summary = setupSummary(withOptions({ topology: "backend", agentMode: "codex", pasteTarget: "chatbot" }));
     expect(formatSetupChoices(summary)).toBe(summary.choices.join(SETUP_SUMMARY_SEPARATOR));
-    expect(formatSetupChoices(summary)).toBe("Backend · OpenAI Codex · Coding agent");
+    expect(formatSetupChoices(summary)).toBe("Backend · OpenAI Codex · AI chat");
   });
 });

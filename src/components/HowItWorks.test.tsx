@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AUTOPLAY_STEP_MS } from "@/lib/stepper-autoplay";
 import { HowItWorks } from "./HowItWorks";
-import { AGENT_MODE_BADGE_TONES } from "./option-icons";
+import { AGENT_MODE_BADGE_TONES, PASTE_TARGET_BADGE_TONES } from "./option-icons";
 
 afterEach(() => {
   cleanup();
@@ -178,6 +178,18 @@ describe("HowItWorks tabs", () => {
       });
     });
 
+    it("shows the Recommended badge on the Coding agent mini card with the same tone as the setup form", () => {
+      render(<HowItWorks />);
+      const cards = miniCards("Where will you paste the prompt?");
+      expect(cards).toHaveLength(2);
+      const codingCard = cards[1];
+      expect(codingCard.textContent).toContain("Coding agent");
+      const badge = [...codingCard.querySelectorAll("span")].find((el) => el.textContent === "Recommended") as HTMLElement;
+      expect(badge).toBeTruthy();
+      const list = badge.className.split(/\s+/);
+      for (const cls of PASTE_TARGET_BADGE_TONES["coding-agent"]!.split(" ")) expect(list, cls).toContain(cls);
+    });
+
     it("keeps svg icons on the structure and paste mini cards", () => {
       render(<HowItWorks />);
       for (const legend of ["Project structure", "Where will you paste the prompt?"]) {
@@ -190,7 +202,7 @@ describe("HowItWorks tabs", () => {
 
   // Without matchMedia (as here) the stepper assumes reduced motion: it behaves as a manual stepper.
   it("does not advance by itself under reduced motion, and has no Pause button", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
     render(<HowItWorks />);
     act(() => {
       vi.advanceTimersByTime(30_000);
@@ -273,7 +285,7 @@ function renderPlaying(ui = <HowItWorks />) {
 
 describe("HowItWorks autoplay", () => {
   beforeEach(() => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
     visibility = "visible";
     FakeIntersectionObserver.instances = [];
     mockMatchMedia(false);

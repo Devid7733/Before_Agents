@@ -31,10 +31,15 @@ export const AGENT_MODE_BADGE_ICONS: Partial<Record<AgentMode, OptionIcon>> = {
   antigravity: GoogleMark, // Google's "G": Antigravity has no official mark
 };
 
-/** Pill tint and edge per agent badge (tokens in globals.css): the maker's colour, neutral for OpenAI. */
+/** Pill tint and edge per agent badge (tokens in globals.css): the maker's colour, neutral for monochrome marks. */
 export const AGENT_MODE_BADGE_TONES: Record<AgentMode, string> = {
   "multi-agent": "border-badge-accent-line bg-badge-accent",
   claude: "border-badge-claude-line bg-badge-claude",
   codex: "border-badge-neutral-line bg-badge-neutral", // OpenAI's mark is black or white only
   antigravity: "border-badge-google-line bg-badge-google",
+};
+
+/** Pill tint and edge for paste target badges (Coding agent is marked Recommended). */
+export const PASTE_TARGET_BADGE_TONES: Partial<Record<PasteTarget, string>> = {
+  "coding-agent": "border-badge-accent-line bg-badge-accent",
 };

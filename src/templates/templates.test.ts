@@ -36,7 +36,7 @@ describe("buildTemplates — contract", () => {
     for (const item of buildTemplates({ topology, agentMode })) {
       expect(item.content, item.id).toMatch(/^# /);
       expect(item.content.endsWith("\n") && !item.content.endsWith("\n\n"), item.id).toBe(true);
-      expect(item.content, item.id).not.toMatch(/\bundefined\b|\bnull\b|\[object Object\]|\bfalse\b/);
+      expect(item.content, item.id).not.toMatch(/\bundefined\b|\bnull\b|\[object Object\]|(?<!`)\bfalse\b(?!`)/);
     }
   });
 
@@ -109,8 +109,7 @@ describe("agent-mode tailoring", () => {
     expect(multi).toContain("`CLAUDE.local.md`, `.claude/settings.local.json`, `.codex/*.local.*`");
     expect(multi).toContain("~/.codex/config.toml");
     expect(multi).toContain("~/.gemini/config/mcp_config.json");
-    const antigravity = get("frontend", "antigravity", "start");
-    expect(antigravity).toContain("- Create `.gitignore` with build and dependency ignores.");
+    expect(get("frontend", "antigravity", "start")).toContain("- Create `.gitignore` with build and dependency ignores.");
     expect(get("frontend", "claude", "start")).not.toContain("~/.codex");
   });
 });

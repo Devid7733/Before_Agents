@@ -1,4 +1,6 @@
 import { useId, type ComponentType } from "react";
+import { Badge } from "./ui/badge";
+import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 
 /** A decorative icon component; OptionGroup sets its size and colour. */
 type OptionIcon = ComponentType<{ className?: string }>;
@@ -28,7 +30,7 @@ interface OptionGroupProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-/** Native radio group rendered as selectable cards. */
+/** Radix-backed shadcn RadioGroup rendered as selectable cards. */
 export function OptionGroup<T extends string>({
   legend,
   name,
@@ -44,17 +46,27 @@ export function OptionGroup<T extends string>({
   onChange,
 }: OptionGroupProps<T>) {
   const idBase = useId();
+  const legendId = `${idBase}-legend`;
 
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-3 text-[15px]/[22px] font-semibold">{legend}</legend>
-      <div className={`grid gap-2.5 ${columns}`}>
+      <legend id={legendId} className="mb-3 text-[15px]/[22px] font-semibold">
+        {legend}
+      </legend>
+      <RadioGroup
+        name={name}
+        aria-labelledby={legendId}
+        value={value}
+        onValueChange={(next) => onChange(next as T)}
+        className={columns}
+      >
         {options.map((option) => {
-          const checked = value === option;
+          const itemId = `${idBase}-${option}-radio`;
           const description = descriptions?.[option];
           const badge = badges?.[option];
           const BadgeIcon: OptionIcon | undefined = badge ? badgeIcons?.[option] : undefined;
           const Icon: OptionIcon | undefined = icons?.[option];
+          const badgeTone = badgeTones?.[option];
           const labelId = `${idBase}-${option}-label`;
           const badgeId = `${idBase}-${option}-badge`;
           const descriptionId = `${idBase}-${option}-description`;
@@ -69,19 +81,17 @@ export function OptionGroup<T extends string>({
           return (
             <label
               key={option}
-              // Hover: accent edge and faint tint. Selected (checked): solid accent edge, inset ring and a
-              // stronger tint, and it wins over hover.
-              className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-control-line bg-background px-4 py-3.5 text-base/6 transition-[border-color,background-color] duration-150 hover:border-accent-line hover:bg-accent-faint has-checked:border-accent has-checked:bg-accent-soft has-checked:shadow-[inset_0_0_0_1px_var(--accent)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground/60 motion-reduce:transition-none"
+              htmlFor={itemId}
+              // Hover: accent edge and faint tint. Selected (data-state="checked"): solid accent edge,
+              // inset ring and a stronger tint, and it wins over hover.
+              className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-control-line bg-background px-4 py-3.5 text-base/6 transition-[border-color,background-color,box-shadow] duration-150 hover:border-accent-line hover:bg-accent-faint has-[[data-state=checked]]:border-accent has-[[data-state=checked]]:bg-accent-soft has-[[data-state=checked]]:shadow-[inset_0_0_0_1px_var(--accent)] has-[[data-slot=radio-group-item]:focus-visible]:outline-2 has-[[data-slot=radio-group-item]:focus-visible]:outline-offset-2 has-[[data-slot=radio-group-item]:focus-visible]:outline-foreground/60 motion-reduce:transition-none"
             >
-              <input
-                type="radio"
-                name={name}
+              <RadioGroupItem
+                id={itemId}
                 value={option}
-                checked={checked}
-                onChange={() => onChange(option)}
                 aria-labelledby={describedBy ? labelId : undefined}
                 aria-describedby={describedBy || undefined}
-                className="mt-[5px] size-3.5 shrink-0 accent-accent focus-visible:outline-none"
+                className="mt-[4px]"
               />
               {Icon ? <Icon className="mt-0.5 size-5 shrink-0 text-foreground/75" /> : null}
               <span className="min-w-0 flex-1">
@@ -89,17 +99,10 @@ export function OptionGroup<T extends string>({
                   // The badge sits at the row's right end, or wraps under the label when both don't fit.
                   <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                     {labelText}
-                    <span
-                      id={badgeId}
-                      // An opaque pill with its own 1px edge, so it reads the same on a selected card. The
-                      // text stays neutral whatever the tint. Every pill is 20px tall, with or without a mark.
-                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-px text-xs/4 font-medium whitespace-nowrap text-foreground/80 ${
-                        badgeTones?.[option] ?? "border-badge-neutral-line bg-badge-neutral"
-                      }`}
-                    >
+                    <Badge id={badgeId} variant={badgeTone ? "raw" : "neutral"} className={badgeTone}>
                       {BadgeIcon ? <BadgeIcon className="size-3 shrink-0" /> : null}
                       {badge}
-                    </span>
+                    </Badge>
                   </span>
                 ) : (
                   labelText
@@ -113,7 +116,7 @@ export function OptionGroup<T extends string>({
             </label>
           );
         })}
-      </div>
+      </RadioGroup>
     </fieldset>
   );
 }

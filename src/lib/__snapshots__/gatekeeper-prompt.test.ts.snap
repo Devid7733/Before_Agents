@@ -35,6 +35,7 @@ By the end of this session you will produce exactly these 7 files:
 - \`.claude/settings.json\`: valid JSON holding the inventory's Claude Code hooks, or \`{}\` if there are none.
 - \`.codex/config.toml\`: valid TOML with any project settings the specs justify (a comment-only file is fine).
 - \`.claude/skills\`: a relative link to \`../.agents/skills\` so Claude Code reads the shared skills (copy the folder if links are not supported).
+- \`.gitignore\`: build/dependency ignores and local override exclusions (\`CLAUDE.local.md\`, \`.claude/settings.local.json\`, \`.codex/*.local.*\`), creating or appending so existing ignores are kept.
 
 ## Harness Inventory
 After the Base Harness, \`docs/AGENTS_SETUP.md\` must contain a Harness Inventory: one table per kind listing every item the specs justify. Each item becomes its own file in the coding agent's harness, never a section of one combined Markdown file.
@@ -78,6 +79,75 @@ Every hook must:
 These guards are required; they are not inventions.
 
 Propose candidate items from my answers (one item per number, within the message budget in the Gatekeeper Rules; a kind I delegate may be one numbered group), mark them unconfirmed until I confirm each one by number, and ask me about each kind. If the specs justify no items of a kind, list it under "Considered, not needed" with the reason. Do not invent items to fill a table.
+
+### Recommended Starter Catalog (Frontend)
+Use this frontend catalog as starting candidates alongside anything else the specs justify. Include **Universal defaults** when proposing Agents and Skills, and propose **Optional / stack-conditional** items only when the project's stack or scope matches them. Never add any catalog item silently: confirm or drop each one with me by number (or as a delegated group under rule 4), cite its source doc section (or confirmed workflow), and list skipped candidates under "Considered, not needed". When writing each confirmed item, make its file self-contained in the target format above (inline needed checklists or steps instead of referencing external helper files, and omit another coding agent's tool or model fields).
+
+**Starter Agents:**
+- **Universal defaults:**
+  - \`frontend-developer\` — builds UI components, client state, routing, accessibility, and API integration
+  - \`code-reviewer\` — reviews diffs for correctness, regressions, edge cases, and repo rules (read-only and search tools)
+  - \`debugger\` — isolates root causes of failing tests, stack traces, and runtime bugs
+  - \`security-auditor\` — audits auth, access control, input validation, secrets handling, and dependencies (read-only tools)
+  - \`test-automator\` — writes and maintains automated unit, integration, and verification tests
+- **Optional / stack-conditional (propose only when applicable):**
+  - \`design-bridge\` — translates an external design spec or brand reference into UI styling tokens and guidelines (when matching an existing design system)
+  - \`performance-engineer\` — profiles slow queries, rendering, bundle size, caching, and runtime bottlenecks (when performance budgets apply)
+
+**Starter Skills:**
+- **Universal defaults:**
+  - \`handoff\` — writes concise session handoff notes when pausing work or passing a slice to another agent
+  - \`token-efficiency\` — Reduce token waste when reading or searching files, querying structured data, inspecting diffs, or handling verbose tool output.
+  - \`frontend-design\` — intentional visual direction, typography, layout hierarchy, and avoiding templated UI defaults
+  - \`emil-design-eng\` — UI polish, micro-interactions, transitions, hover/press states, and component feel
+  - \`web-design-guidelines\` — UI accessibility, semantic HTML, keyboard navigation, and web UX review
+- **Optional / stack-conditional (propose only when applicable):**
+  - \`playwright-skill\` — browser E2E automation, responsive checks, screenshots, and flow verification (if using Playwright)
+  - \`diagram-design\` — architecture, flow, state, and ER diagrams as clean HTML/SVG (if the project creates diagrams)
+
+Only if I confirm \`token-efficiency\`, include the template heading and fenced Markdown below verbatim in \`docs/AGENTS_SETUP.md\` and cite that section as the source in its Skills inventory row. Use \`.agents/skills/token-efficiency/SKILL.md\` as the destination in \`START.md\`. If I drop the skill, omit its template and setup instructions, and list it under "Considered, not needed".
+
+### token-efficiency Skill Template
+
+~~~markdown
+---
+name: token-efficiency
+description: Reduce token waste when reading or searching files, querying structured data, inspecting diffs, or handling verbose tool output.
+---
+
+# Token-Efficient Computer Use
+
+Optimize total cost and time to a verified result. Before calling a tool, check what the current evidence already answers and what the next decision needs. Smaller outputs help when they preserve the evidence. Extra searches, retries, and coordination can erase the savings.
+
+## Read selectively and expand when needed
+
+- Use the harness's filtered reads and searches. Start with filenames, counts, or bounded matches, then read relevant spans and dependencies. Expand when results are ambiguous. A capped or truncated search cannot establish that other matches are absent.
+- Use a structural search tool for code patterns and a text search tool for literals, configuration, or logs. Use \`rg\` when available, or a native search tool or PowerShell's \`Select-String\`. In \`rg\`, recursion is the default, \`-r\` means replacement, and \`-m\` limits matches per file. Install a new tool only when repeated use justifies the setup.
+- For broad Git changes, start with \`git diff --stat\` or \`git diff --name-only\`, then inspect the relevant files. Read a small, targeted diff directly.
+
+## Query and generate at the source
+
+- Select just the JSON fields you need using a native query tool, \`jq\`, or PowerShell's \`ConvertFrom-Json\` with \`Select-Object\`. Use format-aware tools for YAML, TOML, and XML. Check which \`yq\` implementation is available before using its flags.
+- Use \`cut\`, \`awk\`, or PowerShell string operations for simple delimited text. Use a CSV parser, such as PowerShell's \`Import-Csv\`, for quoted fields or embedded newlines. Preserve the structure needed for the task.
+- Generate repetitive content, conversions, and mechanical edits with a short script when it is simpler and more reliable. Choose a language available in the current environment.
+
+## Reduce noise without losing evidence
+
+- Use quiet or no-color flags when they preserve failure diagnostics. Save unpredictable or verbose output and read the relevant sections. Reuse logs the harness already saved.
+- Check the original command's exit status when capturing or piping output. A successful formatter does not establish that the command succeeded. Keep exact errors, relevant constraints, failed approaches, and paths or URLs that let you recover details. Recheck evidence when the underlying state changes.
+
+## Account for execution overhead
+
+- Run independent calls in parallel when the harness supports it and the task permits it. For dependent commands, use \`&&\` in shells that support it, or check for success before running the next command. In Windows PowerShell, check \`$LASTEXITCODE\` after a native command before proceeding. Respect approval boundaries.
+- Prefer completion notifications to polling. When polling is necessary, use metadata or hashes if they answer the question more cheaply than rereading content.
+- Delegate substantial, separable work when the task permits it and the expected benefit justifies setup and coordination. Include child-agent usage in the total cost and request conclusions with references to evidence.
+
+## Preserve useful context and cache reuse
+
+Keep prompt prefixes stable where practical and avoid unnecessary changes to prompt-affecting configuration. Cache behavior and pricing vary by provider and model.
+
+Use the harness's compaction or context-management features when needed. Preserve constraints, verified findings, failed attempts, next steps, and references to recoverable details. Judge context reduction by subsequent correctness, retries, total cost, and latency.
+~~~
 
 ## Gatekeeper Rules
 1. **No guessing.** Every value in the files must be my own words, a decision I confirmed by number, or an implementer detail marked as in rule 2. Never invent requirements, names, tech choices, data fields, limits, numbers, files, tests, or messages. Never offer an "accept all" option.
@@ -116,14 +186,14 @@ Then number every step, and have each step cite the doc section it comes from. T
 2. Pre-flight, then scaffold. First run every read-only check (runtime and package-manager versions against their documented ranges, the generator's \`--help\`) and report every problem in one message before writing anything. Then scaffold exactly as \`docs/ARCHITECTURE.md\` specifies: run the generator in a new, empty temporary folder with only non-interactive flags, copy the generated files into the project root without overwriting any existing file, apply the documented config edits, then install only the dependencies \`docs/ARCHITECTURE.md\` names. No feature code.
 3. Create the Base Harness listed in \`docs/AGENTS_SETUP.md\`.
 4. Check the Harness Inventory against the specs; list any item the specs justify but the inventory lacks as a proposal in the final report instead of creating it.
-5. Create each inventory item as its own file at the paths above, and list it in the \`## Harness\` section of \`AGENTS.md\`.
+5. Create each inventory item as its own file at the paths above, and list it in the \`## Harness\` section of \`AGENTS.md\`. If the confirmed inventory includes \`token-efficiency\`, instruct the coding agent to copy the skill body verbatim from its cited template section in \`docs/AGENTS_SETUP.md\` to the skill's destination, excluding the heading and fence around the template.
 6. Run the verification commands and validate every created harness file (JSON and TOML parse, required frontmatter is present, hook scripts run from the project root and from a subfolder), without staging, committing, or creating any other file.
 7. Stop and report every file created and the real result of every check, before implementing \`docs/PLAN.md\`.
 
 \`START.md\` must also say: if a step's source is missing, contradicts another doc, or contradicts the official documentation of the coding agent being set up; if the generator asks a question, fails, or produces files that differ from \`docs/ARCHITECTURE.md\`; or if installed versions conflict or the runtime or package manager is outside its documented range, stop before writing the affected files, quote both sources, list the options, and wait. A version inside its documented range is recorded in the report, not a reason to stop, and a generator flag that only turns off prompts or auto-install, or selects a tool the docs name, is used and reported. Never skip a step, improvise, or alias, pin, or switch around a problem.
 
 ## Begin
-If we have already discussed this project earlier in this conversation, start from that: summarize what you understood in a few bullets, run the first audit, and ask only for what is still missing. Otherwise, ask me to describe the project in a few sentences, then run the first audit.
+If we have already discussed this project earlier in this conversation, or if I provided notes under \`## Project Notes\` above, start from that: summarize what you understood in a few bullets (confirming anything that looks tentative), run the first audit, and ask only for what is still missing. Otherwise, ask me to describe the project in a few sentences, then run the first audit.
 "
 `;
 
@@ -162,6 +232,7 @@ By the end of this session you will produce exactly these 7 files:
 - \`.claude/settings.json\`: valid JSON holding the inventory's Claude Code hooks, or \`{}\` if there are none.
 - \`.codex/config.toml\`: valid TOML with any project settings the specs justify (a comment-only file is fine).
 - \`.claude/skills\`: a relative link to \`../.agents/skills\` so Claude Code reads the shared skills (copy the folder if links are not supported).
+- \`.gitignore\`: build/dependency ignores and local override exclusions (\`CLAUDE.local.md\`, \`.claude/settings.local.json\`, \`.codex/*.local.*\`), creating or appending so existing ignores are kept.
 
 ## Harness Inventory
 After the Base Harness, \`docs/AGENTS_SETUP.md\` must contain a Harness Inventory: one table per kind listing every item the specs justify. Each item becomes its own file in the coding agent's harness, never a section of one combined Markdown file.
@@ -205,6 +276,83 @@ Every hook must:
 These guards are required; they are not inventions.
 
 Propose candidate items from my answers (one item per number, within the message budget in the Gatekeeper Rules; a kind I delegate may be one numbered group), mark them unconfirmed until I confirm each one by number, and ask me about each kind. If the specs justify no items of a kind, list it under "Considered, not needed" with the reason. Do not invent items to fill a table.
+
+### Recommended Starter Catalog (Monorepo)
+Use this monorepo catalog as starting candidates alongside anything else the specs justify. Include **Universal defaults** when proposing Agents and Skills, and propose **Optional / stack-conditional** items only when the project's stack or scope matches them. Never add any catalog item silently: confirm or drop each one with me by number (or as a delegated group under rule 4), cite its source doc section (or confirmed workflow), and list skipped candidates under "Considered, not needed". When writing each confirmed item, make its file self-contained in the target format above (inline needed checklists or steps instead of referencing external helper files, and omit another coding agent's tool or model fields).
+
+**Starter Agents:**
+- **Universal defaults:**
+  - \`fullstack-developer\` — builds end-to-end vertical slices spanning database, API, shared types, and UI
+  - \`frontend-developer\` — builds UI components, client state, routing, accessibility, and API integration
+  - \`backend-developer\` — implements server endpoints, business logic, data access, and migrations
+  - \`code-reviewer\` — reviews diffs for correctness, regressions, edge cases, and repo rules (read-only and search tools)
+  - \`debugger\` — isolates root causes of failing tests, stack traces, and runtime bugs
+  - \`security-auditor\` — audits auth, access control, input validation, secrets handling, and dependencies (read-only tools)
+  - \`test-automator\` — writes and maintains automated unit, integration, and verification tests
+- **Optional / stack-conditional (propose only when applicable):**
+  - \`api-designer\` — designs REST/GraphQL/RPC contracts, validation schemas, auth patterns, and versioning (when API surface is large)
+  - \`performance-engineer\` — profiles slow queries, rendering, bundle size, caching, and runtime bottlenecks (when performance budgets apply)
+
+**Starter Skills:**
+- **Universal defaults:**
+  - \`handoff\` — writes concise session handoff notes when pausing work or passing a slice to another agent
+  - \`token-efficiency\` — Reduce token waste when reading or searching files, querying structured data, inspecting diffs, or handling verbose tool output.
+  - \`tdd\` — red-green-refactor workflow for building features and fixing bugs test-first
+  - \`security-and-hardening\` — checklist for input validation, auth/session safety, OWASP protections, secrets, and dependency triage
+  - \`frontend-design\` — intentional visual direction, typography, layout hierarchy, and avoiding templated UI defaults
+  - \`emil-design-eng\` — UI polish, micro-interactions, transitions, hover/press states, and component feel
+  - \`web-design-guidelines\` — UI accessibility, semantic HTML, keyboard navigation, and web UX review
+- **Optional / stack-conditional (propose only when applicable):**
+  - \`playwright-skill\` — browser E2E automation, responsive checks, screenshots, and flow verification (if using Playwright)
+  - \`diagram-design\` — architecture, flow, state, and ER diagrams as clean HTML/SVG (if the project creates diagrams)
+  - \`supabase\` — Supabase database, Auth, RLS, Edge Functions, Storage, and SSR client patterns (if using Supabase)
+  - \`better-auth-best-practices\` — Better Auth server/client config, database adapters, sessions, and plugins (if using Better Auth)
+  - \`pytest-skill\` — Python \`pytest\` fixtures, parametrize, markers, mocking, and \`conftest\` patterns (if using Python/\`pytest\`)
+  - \`context7\` — current library and framework docs lookup when APIs need verification (if Context7 is used)
+
+Only if I confirm \`token-efficiency\`, include the template heading and fenced Markdown below verbatim in \`docs/AGENTS_SETUP.md\` and cite that section as the source in its Skills inventory row. Use \`.agents/skills/token-efficiency/SKILL.md\` as the destination in \`START.md\`. If I drop the skill, omit its template and setup instructions, and list it under "Considered, not needed".
+
+### token-efficiency Skill Template
+
+~~~markdown
+---
+name: token-efficiency
+description: Reduce token waste when reading or searching files, querying structured data, inspecting diffs, or handling verbose tool output.
+---
+
+# Token-Efficient Computer Use
+
+Optimize total cost and time to a verified result. Before calling a tool, check what the current evidence already answers and what the next decision needs. Smaller outputs help when they preserve the evidence. Extra searches, retries, and coordination can erase the savings.
+
+## Read selectively and expand when needed
+
+- Use the harness's filtered reads and searches. Start with filenames, counts, or bounded matches, then read relevant spans and dependencies. Expand when results are ambiguous. A capped or truncated search cannot establish that other matches are absent.
+- Use a structural search tool for code patterns and a text search tool for literals, configuration, or logs. Use \`rg\` when available, or a native search tool or PowerShell's \`Select-String\`. In \`rg\`, recursion is the default, \`-r\` means replacement, and \`-m\` limits matches per file. Install a new tool only when repeated use justifies the setup.
+- For broad Git changes, start with \`git diff --stat\` or \`git diff --name-only\`, then inspect the relevant files. Read a small, targeted diff directly.
+
+## Query and generate at the source
+
+- Select just the JSON fields you need using a native query tool, \`jq\`, or PowerShell's \`ConvertFrom-Json\` with \`Select-Object\`. Use format-aware tools for YAML, TOML, and XML. Check which \`yq\` implementation is available before using its flags.
+- Use \`cut\`, \`awk\`, or PowerShell string operations for simple delimited text. Use a CSV parser, such as PowerShell's \`Import-Csv\`, for quoted fields or embedded newlines. Preserve the structure needed for the task.
+- Generate repetitive content, conversions, and mechanical edits with a short script when it is simpler and more reliable. Choose a language available in the current environment.
+
+## Reduce noise without losing evidence
+
+- Use quiet or no-color flags when they preserve failure diagnostics. Save unpredictable or verbose output and read the relevant sections. Reuse logs the harness already saved.
+- Check the original command's exit status when capturing or piping output. A successful formatter does not establish that the command succeeded. Keep exact errors, relevant constraints, failed approaches, and paths or URLs that let you recover details. Recheck evidence when the underlying state changes.
+
+## Account for execution overhead
+
+- Run independent calls in parallel when the harness supports it and the task permits it. For dependent commands, use \`&&\` in shells that support it, or check for success before running the next command. In Windows PowerShell, check \`$LASTEXITCODE\` after a native command before proceeding. Respect approval boundaries.
+- Prefer completion notifications to polling. When polling is necessary, use metadata or hashes if they answer the question more cheaply than rereading content.
+- Delegate substantial, separable work when the task permits it and the expected benefit justifies setup and coordination. Include child-agent usage in the total cost and request conclusions with references to evidence.
+
+## Preserve useful context and cache reuse
+
+Keep prompt prefixes stable where practical and avoid unnecessary changes to prompt-affecting configuration. Cache behavior and pricing vary by provider and model.
+
+Use the harness's compaction or context-management features when needed. Preserve constraints, verified findings, failed attempts, next steps, and references to recoverable details. Judge context reduction by subsequent correctness, retries, total cost, and latency.
+~~~
 
 ## Gatekeeper Rules
 1. **No guessing.** Every value in the files must be my own words, a decision I confirmed by number, or an implementer detail marked as in rule 2. Never invent requirements, names, tech choices, data fields, limits, numbers, files, tests, or messages. Never offer an "accept all" option.
@@ -244,7 +392,7 @@ Then number every step, and have each step cite the doc section it comes from. T
 2. Pre-flight, then scaffold. First run every read-only check (runtime and package-manager versions against their documented ranges, the generator's \`--help\`) and report every problem in one message before writing anything. Then scaffold exactly as \`docs/ARCHITECTURE.md\` specifies: run the generator in a new, empty temporary folder with only non-interactive flags, copy the generated files into the project root without overwriting any existing file, apply the documented config edits, then install only the dependencies \`docs/ARCHITECTURE.md\` names. No feature code.
 3. Create the Base Harness listed in \`docs/AGENTS_SETUP.md\`.
 4. Check the Harness Inventory against the specs; list any item the specs justify but the inventory lacks as a proposal in the final report instead of creating it.
-5. Create each inventory item as its own file at the paths above, and list it in the \`## Harness\` section of \`AGENTS.md\`.
+5. Create each inventory item as its own file at the paths above, and list it in the \`## Harness\` section of \`AGENTS.md\`. If the confirmed inventory includes \`token-efficiency\`, instruct the coding agent to copy the skill body verbatim from its cited template section in \`docs/AGENTS_SETUP.md\` to the skill's destination, excluding the heading and fence around the template.
 6. Run the verification commands and validate every created harness file (JSON and TOML parse, required frontmatter is present, hook scripts run from the project root and from a subfolder), without staging, committing, or creating any other file.
 7. Stop and report every file created and the real result of every check, before implementing \`docs/PLAN.md\`.
 
@@ -253,6 +401,6 @@ Then number every step, and have each step cite the doc section it comes from. T
 After writing the files, stop and list them. Do not execute \`START.md\` until I ask you to.
 
 ## Begin
-First read any \`README.md\`, \`START.md\`, and \`docs/*.md\` that already exist in the repository. If there are any, summarize what they already settle in a few bullets, run the first audit against them, and ask only for what is still missing. Otherwise, ask me to describe the project in a few sentences, then run the first audit.
+First read any \`README.md\`, \`START.md\`, and \`docs/*.md\` that already exist in the repository. If there are any, or if I provided notes under \`## Project Notes\` above, summarize what is already settled in a few bullets (confirming anything that looks tentative), run the first audit against them, and ask only for what is still missing. Otherwise, ask me to describe the project in a few sentences, then run the first audit.
 "
 `;

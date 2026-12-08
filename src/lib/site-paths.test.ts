@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   CONTACT_HREF,
   CONTACT_SECTION_ID,
+  FAQ_HREF,
+  FAQ_SECTION_ID,
   HOW_IT_WORKS_HREF,
   HOW_IT_WORKS_SECTION_ID,
   LICENSE_HREF,
@@ -15,6 +17,7 @@ describe("section ids", () => {
   it("are the ids the page anchors use", () => {
     expect(SETUP_SECTION_ID).toBe("setup");
     expect(HOW_IT_WORKS_SECTION_ID).toBe("how-it-works");
+    expect(FAQ_SECTION_ID).toBe("faq");
     expect(CONTACT_SECTION_ID).toBe("contact");
   });
 });
@@ -66,6 +69,7 @@ describe("shared hrefs", () => {
   it("are root-relative links built with sitePath", () => {
     expect(HOW_IT_WORKS_HREF).toBe(sitePath("/#how-it-works"));
     expect(SETUP_HREF).toBe(sitePath("/#setup"));
+    expect(FAQ_HREF).toBe(sitePath("/#faq"));
     expect(CONTACT_HREF).toBe(sitePath("/#contact"));
     expect(LICENSE_HREF).toBe(sitePath("/LICENSE.txt"));
   });

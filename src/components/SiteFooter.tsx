@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
+import { ListOrdered, Scale, SlidersHorizontal } from "lucide-react";
 import { GITHUB_URL, LINKEDIN_URL, MAILTO_HREF } from "@/lib/site-links";
 import { HOW_IT_WORKS_HREF, LICENSE_HREF, SETUP_HREF } from "@/lib/site-paths";
 import { ArrowRight, LinkedInMark, MailIcon } from "./icons";
 import { BrandMark, GitHubMark } from "./SiteHeader";
-import { buttonPrimaryPill, focusRing, iconProps, pageWrap } from "./styles";
+import { Button } from "./ui/button";
+import { focusRing, pageWrap } from "./styles";
 
 // Root-relative (see src/lib/site-paths.ts), so they also work from the 404 page and under a base path.
 export const FOOTER_SETUP_HREF = SETUP_HREF;
@@ -28,15 +30,15 @@ const FOOTER_COLUMNS: readonly FooterColumn[] = [
   {
     heading: "Product",
     links: [
-      { label: "How it works", href: FOOTER_HOW_IT_WORKS_HREF, icon: <StepsIcon /> },
-      { label: "Start setup", href: FOOTER_SETUP_HREF, icon: <SlidersIcon /> },
+      { label: "How it works", href: FOOTER_HOW_IT_WORKS_HREF, icon: <ListOrdered aria-hidden="true" className="size-4 shrink-0" strokeWidth={2} /> },
+      { label: "Start setup", href: FOOTER_SETUP_HREF, icon: <SlidersHorizontal aria-hidden="true" className="size-4 shrink-0" strokeWidth={2} /> },
     ],
   },
   {
     heading: "Open source",
     links: [
       { label: "GitHub", href: GITHUB_URL, icon: <GitHubMark />, external: true },
-      { label: "License", href: LICENSE_HREF, icon: <ScaleIcon /> },
+      { label: "License", href: LICENSE_HREF, icon: <Scale aria-hidden="true" className="size-4 shrink-0" strokeWidth={2} /> },
     ],
   },
   {
@@ -61,11 +63,15 @@ export function SiteFooter() {
               <BrandMark />
               Before_Agents
             </p>
-            <p className="text-[15px]/[22px] text-foreground/70">A spec gate before your agent writes code.</p>
-            <a href={FOOTER_SETUP_HREF} className={`${buttonPrimaryPill} mt-1 px-4.5 py-2.5 text-sm`}>
-              Start setup
-              <ArrowRight />
-            </a>
+            <p className="text-[15px]/[22px] text-foreground/70">
+              Plan and lock your specs before your agent writes code.
+            </p>
+            <Button asChild variant="pill" size="pillMd" className="mt-1">
+              <a href={FOOTER_SETUP_HREF}>
+                Start setup
+                <ArrowRight />
+              </a>
+            </Button>
           </div>
 
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] lg:flex lg:gap-x-20">
@@ -111,35 +117,5 @@ export function SiteFooter() {
         </span>
       </div>
     </footer>
-  );
-}
-
-function StepsIcon() {
-  return (
-    <svg {...iconProps}>
-      <path d="M10 6h10M10 12h10M10 18h10" />
-      <path d="M4 5.5 5.5 4v4M4 18h2.5L4 20.5h2.5" />
-      <path d="M4.2 11.2a1.2 1.2 0 1 1 1.6 1.6L4 14h2.5" />
-    </svg>
-  );
-}
-
-function SlidersIcon() {
-  return (
-    <svg {...iconProps}>
-      <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" />
-      <circle cx="15" cy="6" r="2" />
-      <circle cx="9" cy="12" r="2" />
-      <circle cx="17" cy="18" r="2" />
-    </svg>
-  );
-}
-
-function ScaleIcon() {
-  return (
-    <svg {...iconProps}>
-      <path d="M12 3v18M7 21h10M5 7h14M12 5.5 5 7M12 5.5 19 7" />
-      <path d="m5 7-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z" />
-    </svg>
   );
 }

@@ -1,10 +1,10 @@
 // Tool marks for the agent setup badges, as inline SVG in each brand's own colours, in both themes and on
-// selected cards (never the site's accent): Claude in its terracotta, Google's "G" in its four colours,
-// and OpenAI's Blossom in black (light) or white (dark), the only colours OpenAI's brand rules allow.
+// selected cards (never the site's accent): Claude in its terracotta, Google's "G" in its four colours, and
+// OpenAI's Blossom in black (light) or white (dark).
 // Each path is the source's, byte-for-byte; a viewBox may be cropped evenly around the symbol, which never
 // scales or distorts it. The caller sets the size only. Decorative: always aria-hidden, no <title>, so
 // they never change an accessible name.
-// Claude, OpenAI and Google are trademarks of their respective owners. The marks are used only to show
+// Claude, OpenAI, and Google are trademarks of their respective owners. The marks are used only to show
 // which tools a setup targets (compatibility), not affiliation or endorsement (see the README).
 
 interface MarkProps {

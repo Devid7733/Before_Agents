@@ -90,7 +90,7 @@ Keep logic pure and tested in `src/lib/`, keep components thin, and keep the app
 
 ## Trademarks
 
-Anthropic, Claude, OpenAI and Google are trademarks of their respective owners; logos are used only to indicate compatibility. Before_Agents is not affiliated with or endorsed by them.
+Anthropic, Claude, OpenAI, and Google are trademarks of their respective owners; logos are used only to indicate compatibility. Before_Agents is not affiliated with or endorsed by them.
 
 ## License
 

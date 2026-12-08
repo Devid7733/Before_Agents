@@ -22,21 +22,23 @@ describe("Hero", () => {
     render(<Hero />);
     const h1s = screen.getAllByRole("heading", { level: 1 });
     expect(h1s).toHaveLength(1);
-    expect(h1s[0].textContent).toBe("A spec gate before your agent writes code.");
+    expect(h1s[0].textContent).toBe("Plan and lock your specs before your agent writes code.");
   });
 
   it("is a region labelled by the h1", () => {
     render(<Hero />);
-    expect(screen.getByRole("region", { name: "A spec gate before your agent writes code." })).toBeTruthy();
+    expect(
+      screen.getByRole("region", { name: "Plan and lock your specs before your agent writes code." }),
+    ).toBeTruthy();
   });
 
-  it("has the lede right after the h1, naming the prompt file and both statuses", () => {
+  it("has the lede right after the h1, explaining the prompt, interview, specs, and START.md", () => {
     const { container } = render(<Hero />);
     const lede = container.querySelector("h1 + p");
     expect(lede).not.toBeNull();
-    expect(lede?.textContent).toContain("GATEKEEPER_PROMPT.md");
-    expect(lede?.textContent).toContain("READY");
-    expect(lede?.textContent).toContain("NEEDS INPUT");
+    expect(lede?.textContent).toContain("AI chat or coding agent");
+    expect(lede?.textContent).toContain("project specs");
+    expect(lede?.textContent).toContain("START.md");
   });
 
   it("links Start setup to #setup", () => {
@@ -46,9 +48,9 @@ describe("Hero", () => {
 });
 
 describe("SiteHeader", () => {
-  it("shows the open source strip text", () => {
+  it("has no open source strip above the nav", () => {
     render(<SiteHeader />);
-    expect(screen.getByText("Open source. Runs entirely in your browser.")).toBeTruthy();
+    expect(screen.queryByText("Open source. Runs entirely in your browser.")).toBeNull();
   });
 
   it("has no star count next to the GitHub link", () => {
@@ -63,14 +65,15 @@ describe("SiteHeader", () => {
     expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
   });
 
-  it("has a Main navigation inside the banner with the three section links", () => {
+  it("has a Main navigation inside the banner with the four section links", () => {
     render(<SiteHeader />);
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(screen.getByRole("banner").contains(nav)).toBe(true);
     const links = within(nav).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["How it works", "Start setup", "Contact"]);
+    expect(links.map((l) => l.textContent)).toEqual(["How it works", "Start setup", "FAQ", "Contact"]);
     expect(within(nav).getByRole("link", { name: "How it works" }).getAttribute("href")).toBe("/#how-it-works");
     expect(within(nav).getByRole("link", { name: "Start setup" }).getAttribute("href")).toBe("/#setup");
+    expect(within(nav).getByRole("link", { name: "FAQ" }).getAttribute("href")).toBe("/#faq");
     expect(within(nav).getByRole("link", { name: "Contact" }).getAttribute("href")).toBe("/#contact");
     links.forEach((l) => expect(l.hasAttribute("target")).toBe(false));
   });
@@ -84,7 +87,7 @@ describe("SiteHeader", () => {
 
   it("has the theme toggle in the banner, outside Main nav, before the GitHub pill", () => {
     render(<SiteHeader />);
-    const toggle = screen.getByRole("button", { name: /^Switch (to (dark|light) )?theme$/ });
+    const toggle = screen.getByRole("switch", { name: /^Switch (to (dark|light) )?theme$/ });
     expect(screen.getByRole("banner").contains(toggle)).toBe(true);
     expect(screen.getByRole("navigation", { name: "Main" }).contains(toggle)).toBe(false);
     const pill = screen.getByRole("link", { name: /^Star on GitHub/ });

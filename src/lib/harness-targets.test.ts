@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_MODES } from "./config";
+import { AGENT_MODES, TOPOLOGIES, TOPOLOGY_LABELS } from "./config";
 import {
   ARTIFACT_KINDS,
   artifactTarget,
@@ -10,8 +10,10 @@ import {
   MODE_TOOLS,
   renderBaseHarness,
   renderKindGuide,
+  renderStarterCatalog,
   renderTargetFormats,
   renderTargetTable,
+  STARTER_CATALOG,
 } from "./harness-targets";
 
 describe("artifactTarget", () => {
@@ -44,8 +46,8 @@ describe("artifactTarget", () => {
   it("keeps rules and agents tool-specific in multi-agent mode", () => {
     const rules = HARNESS_TOOLS.map((t) => artifactTarget("multi-agent", t, "rule").path);
     const agents = HARNESS_TOOLS.map((t) => artifactTarget("multi-agent", t, "agent").path);
-    expect(new Set(rules).size).toBe(3);
-    expect(new Set(agents).size).toBe(3);
+    expect(new Set(rules).size).toBe(HARNESS_TOOLS.length);
+    expect(new Set(agents).size).toBe(HARNESS_TOOLS.length);
   });
 
   it("fills in the item name", () => {
@@ -85,14 +87,59 @@ describe("rendering", () => {
   });
 });
 
+describe("starter catalog", () => {
+  it.each(TOPOLOGIES)("renders %s starter agents and skills with kebab-case names and universal/conditional groups", (topology) => {
+    const catalog = STARTER_CATALOG[topology];
+    for (const item of [...catalog.agents, ...catalog.skills]) {
+      expect(item.name).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    }
+    const rendered = renderStarterCatalog(topology);
+    expect(rendered).toContain(`### Recommended Starter Catalog (${TOPOLOGY_LABELS[topology]})`);
+    expect(rendered).toContain("**Starter Agents:**");
+    expect(rendered).toContain("**Starter Skills:**");
+    expect(rendered).toContain("- **Universal defaults:**");
+    expect(rendered).toContain("- **Optional / stack-conditional (propose only when applicable):**");
+    expect(rendered).toContain("`handoff`");
+    expect(rendered).toContain("`code-reviewer`");
+    expect(rendered).not.toMatch(/\.claude\/|\.codex\/|\.agents\/|CLAUDE\.md|config\.toml|None yet/);
+  });
+
+  it("separates frontend-only, backend-only, and monorepo catalog items", () => {
+    const frontend = renderStarterCatalog("frontend");
+    expect(frontend).toContain("`frontend-developer`");
+    expect(frontend).toContain("`frontend-design`");
+    expect(frontend).toContain("`emil-design-eng`");
+    expect(frontend).not.toContain("`backend-developer`");
+    expect(frontend).not.toContain("`api-designer`");
+    expect(frontend).not.toContain("`supabase`");
+    expect(frontend).not.toContain("`pytest-skill`");
+
+    const backend = renderStarterCatalog("backend");
+    expect(backend).toContain("`backend-developer`");
+    expect(backend).toContain("`api-designer`");
+    expect(backend).toContain("`tdd`");
+    expect(backend).toContain("`supabase`");
+    expect(backend).not.toContain("`frontend-developer`");
+    expect(backend).not.toContain("`design-bridge`");
+    expect(backend).not.toContain("`emil-design-eng`");
+
+    const monorepo = renderStarterCatalog("monorepo");
+    expect(monorepo).toContain("`fullstack-developer`");
+    expect(monorepo).toContain("`frontend-developer`");
+    expect(monorepo).toContain("`backend-developer`");
+    expect(monorepo).toContain("`tdd`");
+    expect(monorepo).toContain("`frontend-design`");
+  });
+});
+
 describe("base harness", () => {
   const paths = (mode: (typeof AGENT_MODES)[number]) => baseHarnessFiles(mode).map((f) => f.path);
 
   it.each([
-    ["claude", ["AGENTS.md", "CLAUDE.md", ".claude/settings.json"]],
-    ["codex", ["AGENTS.md", ".codex/config.toml"]],
-    ["antigravity", ["AGENTS.md"]],
-    ["multi-agent", ["AGENTS.md", "CLAUDE.md", ".claude/settings.json", ".codex/config.toml", ".claude/skills"]],
+    ["claude", ["AGENTS.md", "CLAUDE.md", ".claude/settings.json", ".gitignore"]],
+    ["codex", ["AGENTS.md", ".codex/config.toml", ".gitignore"]],
+    ["antigravity", ["AGENTS.md", ".gitignore"]],
+    ["multi-agent", ["AGENTS.md", "CLAUDE.md", ".claude/settings.json", ".codex/config.toml", ".claude/skills", ".gitignore"]],
   ] as const)("%s lists exactly its base files", (mode, expected) => {
     expect([...paths(mode)].sort()).toEqual([...expected].sort());
   });
@@ -117,6 +164,17 @@ describe("base harness", () => {
     const files = baseHarnessFiles("multi-agent");
     expect(files.find((f) => f.path === "CLAUDE.md")!.contents).toContain("`@AGENTS.md`");
     expect(files.find((f) => f.path === ".claude/skills")!.contents).toContain("../.agents/skills");
+  });
+
+  it("includes mode-scoped local override exclusions in .gitignore", () => {
+    const gitignore = (mode: (typeof AGENT_MODES)[number]) =>
+      baseHarnessFiles(mode).find((f) => f.path === ".gitignore")!.contents;
+    expect(gitignore("multi-agent")).toContain("`CLAUDE.local.md`, `.claude/settings.local.json`, `.codex/*.local.*`");
+    expect(gitignore("claude")).toContain("`CLAUDE.local.md`, `.claude/settings.local.json`");
+    expect(gitignore("claude")).not.toContain(".codex/");
+    expect(gitignore("codex")).toContain("`.codex/*.local.*`");
+    expect(gitignore("codex")).not.toContain(".claude/");
+    expect(gitignore("antigravity")).toBe("build and dependency ignores, creating or appending so existing ignores are kept");
   });
 
   it.each(AGENT_MODES)("renders %s as one bullet per file", (mode) => {

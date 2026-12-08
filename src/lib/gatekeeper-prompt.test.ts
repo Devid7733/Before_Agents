@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_MODE_LABELS, AGENT_MODE_OPTIONS, AGENT_MODES, TOPOLOGIES, TOPOLOGY_LABELS } from "./config";
+import { AGENT_MODE_LABELS, AGENT_MODE_OPTIONS, AGENT_MODES, PASTE_TARGETS, TOPOLOGIES, TOPOLOGY_LABELS } from "./config";
 import {
   buildGatekeeperPrompt,
   CHOICES_TEXT,
@@ -71,6 +71,13 @@ describe("renderProjectNotes", () => {
     const notes = "x `````y````` z";
     expect(renderProjectNotes(notes)).toBe(`${NOTES_ARE_CONTEXT}\n\n\`\`\`\`\`\`text\n${notes}\n\`\`\`\`\`\``);
   });
+
+  it("handles huge numbers of backtick runs without overflowing the call stack", () => {
+    const notes = "`a".repeat(200_000);
+    const out = renderProjectNotes(notes);
+    expect(out.startsWith(`${NOTES_ARE_CONTEXT}\n\n\`\`\`text\n`)).toBe(true);
+    expect(out.endsWith("\n```")).toBe(true);
+  });
 });
 
 describe("buildGatekeeperPrompt — configuration", () => {
@@ -94,7 +101,9 @@ describe("buildGatekeeperPrompt — configuration", () => {
   it("falls back to Monorepo + Multi-Agent for invalid selections", () => {
     const prompt = buildGatekeeperPrompt({ topology: "fullstack", agentMode: "cursor" });
     expect(prompt).toContain("- **Project Topology:** Monorepo\n");
-    expect(prompt).toContain("- **Target Agent Mode:** Multi-Agent (Claude Code, OpenAI Codex, Google Antigravity)\n");
+    expect(prompt).toContain(
+      "- **Target Agent Mode:** Multi-Agent (Claude Code, OpenAI Codex, Google Antigravity)\n",
+    );
   });
 });
 
@@ -124,6 +133,33 @@ describe("buildGatekeeperPrompt — contract", () => {
     expect(prompt).toContain("Create each inventory item as its own file");
   });
 
+  it.each(TOPOLOGIES)("includes the %s starter catalog inside ## Harness Inventory with self-contained confirmation rules", (topology) => {
+    const topologyPrompt = buildGatekeeperPrompt({ topology });
+    const inventory = topologyPrompt.split("## Harness Inventory\n")[1].split("## Gatekeeper Rules")[0];
+    expect(inventory).toContain(`### Recommended Starter Catalog (${TOPOLOGY_LABELS[topology]})`);
+    expect(inventory).toContain("Never add any catalog item silently");
+    expect(inventory).toContain("make its file self-contained in the target format above");
+  });
+
+  it.each(TOPOLOGIES.flatMap((topology) =>
+    AGENT_MODES.flatMap((agentMode) => PASTE_TARGETS.map((pasteTarget) => [topology, agentMode, pasteTarget] as const)),
+  ))("offers the same confirmable token-efficiency skill for %s / %s / %s", (topology, agentMode, pasteTarget) => {
+    const generated = buildGatekeeperPrompt({ topology, agentMode, pasteTarget });
+    const beforeRules = generated.split("\n## Gatekeeper Rules\n")[0];
+    const [baseHarness, inventory] = beforeRules.split("\n## Harness Inventory\n");
+    const path = agentMode === "claude"
+      ? ".claude/skills/token-efficiency/SKILL.md"
+      : ".agents/skills/token-efficiency/SKILL.md";
+
+    expect(baseHarness).not.toContain("token-efficiency");
+    expect(inventory).toMatch(/\*\*Starter Skills:\*\*\n- \*\*Universal defaults:\*\*\n(?: {2}- [^\n]*\n)*? {2}- `token-efficiency`/);
+    expect(inventory).toContain("Only if I confirm `token-efficiency`");
+    expect(inventory).toContain(`\`${path}\``);
+    expect(inventory).toContain("~~~markdown\n---\nname: token-efficiency\n");
+    expect(generated.match(/^name: token-efficiency$/gm)).toHaveLength(1);
+    expect(generated).toContain("copy the skill body verbatim from its cited template section");
+  });
+
   it.each([
     ["claude", ".claude/agents/<name>.md", ".codex/"],
     ["codex", ".codex/agents/<name>.toml", ".claude/"],
@@ -147,7 +183,12 @@ describe("buildGatekeeperPrompt — contract", () => {
 
   it("matches the snapshot for a populated configuration", () => {
     expect(
-      buildGatekeeperPrompt({ topology: "frontend", agentMode: "multi-agent", projectNotes: "Static docs site." }),
+      buildGatekeeperPrompt({
+        topology: "frontend",
+        agentMode: "multi-agent",
+        pasteTarget: "chatbot",
+        projectNotes: "Static docs site.",
+      }),
     ).toMatchSnapshot();
   });
 });
@@ -158,9 +199,9 @@ describe("buildGatekeeperPrompt — paste target", () => {
   const extraRule =
     "11. Until I approve the written files, do not scaffold the project, install dependencies, run setup commands, or create or edit any file other than the target files above.";
 
-  it("defaults to the chatbot prompt", () => {
-    expect(buildGatekeeperPrompt()).toBe(chatbot);
-    expect(buildGatekeeperPrompt({ pasteTarget: "bogus" })).toBe(chatbot);
+  it("defaults to the coding-agent prompt", () => {
+    expect(buildGatekeeperPrompt()).toBe(codingAgent);
+    expect(buildGatekeeperPrompt({ pasteTarget: "bogus" })).toBe(codingAgent);
   });
 
   it("chatbot asks for fenced blocks, starts from earlier discussion, and has no rule 11", () => {
@@ -187,6 +228,14 @@ describe("buildGatekeeperPrompt — paste target", () => {
     expect(codingAgent).toContain("working as a coding agent inside my repository");
     expect(codingAgent).not.toContain("fenced Markdown block");
     expect(codingAgent).not.toContain("If we have already discussed this project earlier in this conversation");
+  });
+
+  it.each(["chatbot", "coding-agent"] as const)("Begin starts from populated Project Notes for %s", (pasteTarget) => {
+    const begin = buildGatekeeperPrompt({ pasteTarget }).split("## Begin\n")[1];
+    expect(begin).toContain("if I provided notes under `## Project Notes` above");
+    expect(begin).toContain("confirming anything that looks tentative");
+    expect(begin).toContain("run the first audit");
+    expect(begin).toContain("ask only for what is still missing");
   });
 
   it.each(["chatbot", "coding-agent"] as const)("keeps the shared sections for %s", (pasteTarget) => {
@@ -396,7 +445,7 @@ describe("buildGatekeeperPrompt — interview, base harness and START.md contrac
     expect(buildGatekeeperPrompt({ pasteTarget: "chatbot" })).not.toContain("scaffold or install early");
   });
 
-  it("references hook scripts from the git root or $CLAUDE_PROJECT_DIR per mode", () => {
+  it("references hook scripts from the git root for Codex and Antigravity and $CLAUDE_PROJECT_DIR for Claude", () => {
     expect(buildGatekeeperPrompt({ agentMode: "codex" })).toContain("$(git rev-parse --show-toplevel)");
     expect(buildGatekeeperPrompt({ agentMode: "antigravity" })).toContain("$(git rev-parse --show-toplevel)");
     expect(buildGatekeeperPrompt({ agentMode: "claude" })).toContain("$CLAUDE_PROJECT_DIR");
@@ -445,7 +494,7 @@ describe("buildGatekeeperPrompt — interview, base harness and START.md contrac
   ] as const)("%s / coding-agent: rule 5 ends with the picker sentence", (agentMode, example) => {
     const prompt = buildGatekeeperPrompt({ agentMode, pasteTarget: "coding-agent" });
     const rule = rulesLines(prompt)[4];
-    // The comma right after the optional example proves codex and antigravity name no tool.
+    // The comma right after the optional example proves single non-Claude modes name no tool.
     expect(rule).toContain(
       `${CHOICES_TEXT} If your interface has a built-in tool for asking me multiple-choice questions${example}, use it for these questions instead of lettered text`,
     );
@@ -471,10 +520,11 @@ describe("buildGatekeeperPrompt — interview, base harness and START.md contrac
     expect(prompt).not.toMatch(/download|\.zip/i);
   });
 
-  it("multi-agent Base Harness includes every tool's files and the skills link", () => {
+  it("multi-agent Base Harness includes every tool's files, the skills link, and .gitignore local ignores", () => {
     const base = section(buildGatekeeperPrompt({ agentMode: "multi-agent" }), "## Base Harness\n", "## Harness Inventory");
-    for (const path of ["AGENTS.md", "CLAUDE.md", ".claude/settings.json", ".codex/config.toml", ".claude/skills"]) {
+    for (const path of ["AGENTS.md", "CLAUDE.md", ".claude/settings.json", ".codex/config.toml", ".claude/skills", ".gitignore"]) {
       expect(base).toContain(`\`${path}\``);
     }
+    expect(base).toContain("`CLAUDE.local.md`, `.claude/settings.local.json`, `.codex/*.local.*`");
   });
 });

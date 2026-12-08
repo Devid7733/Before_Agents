@@ -7,11 +7,13 @@ import { CONTACT_EMAIL, GITHUB_LABEL, GITHUB_URL, LINKEDIN_LABEL, LINKEDIN_URL, 
 import { CONTACT_SECTION_ID } from "@/lib/site-paths";
 import { ArrowUpRight, CheckIcon, CopyIcon, LinkedInMark, MailIcon } from "./icons";
 import { GitHubMark } from "./SiteHeader";
-import { buttonSecondary, buttonSizeMd, focusRing, pageWrap } from "./styles";
+import { Button } from "./ui/button";
+import { Card } from "./ui/card";
+import { focusRing, pageWrap } from "./styles";
 
 /** Hovering a card's link tints the card (accent edge and faint fill); hover-capable pointers only. */
-const card =
-  "rounded-2xl border border-card-line bg-background shadow-[0_1px_2px_rgb(16_36_84/0.05),0_18px_40px_-26px_var(--card-shadow)] transition-colors duration-150 motion-reduce:transition-none dark:shadow-[0_18px_40px_-24px_rgb(0_0_0/0.9)] [@media(hover:hover)]:has-[a:hover]:border-accent-line [@media(hover:hover)]:has-[a:hover]:bg-accent-faint";
+const cardInteractive =
+  "transition-colors duration-150 motion-reduce:transition-none [@media(hover:hover)]:has-[a:hover]:border-accent-line [@media(hover:hover)]:has-[a:hover]:bg-accent-faint";
 /** A whole card (or its main part) as one link: hover tints the card, the icon badge and value turn accent. */
 const cardLink = `group flex min-w-0 items-center gap-3.5 rounded-xl transition-colors duration-150 motion-reduce:transition-none ${focusRing}`;
 const badge =
@@ -70,39 +72,47 @@ export function ContactSection() {
         </div>
 
         <ul className="flex flex-col gap-3">
-          <li className={`${card} p-3 sm:p-3.5`}>
-            <div className="flex flex-wrap items-center gap-3">
-              <a href={MAILTO_HREF} className={`${cardLink} min-w-[13rem] flex-1 p-0.5`}>
-                <span aria-hidden="true" className={badge}>
-                  <MailIcon />
-                </span>
-                <CardText label="Email">
-                  <span ref={addressRef}>{CONTACT_EMAIL}</span>
-                </CardText>
-              </a>
-              <button
-                type="button"
-                onClick={handleCopy}
-                className={`${buttonSecondary} ${buttonSizeMd} shrink-0 max-sm:w-full`}
+          <li>
+            <Card className={`${cardInteractive} p-3 sm:p-3.5`}>
+              <div className="flex flex-wrap items-center gap-3">
+                <a href={MAILTO_HREF} className={`${cardLink} min-w-[13rem] flex-1 p-0.5`}>
+                  <span aria-hidden="true" className={badge}>
+                    <MailIcon />
+                  </span>
+                  <CardText label="Email">
+                    <span ref={addressRef}>{CONTACT_EMAIL}</span>
+                  </CardText>
+                </a>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  onClick={handleCopy}
+                  className="shrink-0 max-sm:w-full"
+                >
+                  {copied ? <CheckIcon className="shrink-0 text-accent" /> : <CopyIcon />}
+                  Copy email
+                </Button>
+              </div>
+              {/* Always in the DOM so screen readers pick up changes; empty (and unannounced) at first. */}
+              <div
+                role="status"
+                aria-live="polite"
+                className={status ? "mt-2.5 flex items-start gap-2 px-0.5 text-[13px]/[18px] text-foreground/70" : undefined}
               >
-                {copied ? <CheckIcon className="shrink-0 text-accent" /> : <CopyIcon />}
-                Copy email
-              </button>
-            </div>
-            {/* Always in the DOM so screen readers pick up changes; empty (and unannounced) at first. */}
-            <div
-              role="status"
-              aria-live="polite"
-              className={status ? "mt-2.5 flex items-start gap-2 px-0.5 text-[13px]/[18px] text-foreground/70" : undefined}
-            >
-              {status?.message}
-            </div>
+                {status?.message}
+              </div>
+            </Card>
           </li>
-          <li className={card}>
-            <ExternalCard href={LINKEDIN_URL} label="LinkedIn" value={LINKEDIN_LABEL} icon={<LinkedInMark />} />
+          <li>
+            <Card className={cardInteractive}>
+              <ExternalCard href={LINKEDIN_URL} label="LinkedIn" value={LINKEDIN_LABEL} icon={<LinkedInMark />} />
+            </Card>
           </li>
-          <li className={card}>
-            <ExternalCard href={GITHUB_URL} label="GitHub" value={GITHUB_LABEL} icon={<GitHubMark />} />
+          <li>
+            <Card className={cardInteractive}>
+              <ExternalCard href={GITHUB_URL} label="GitHub" value={GITHUB_LABEL} icon={<GitHubMark />} />
+            </Card>
           </li>
         </ul>
       </div>

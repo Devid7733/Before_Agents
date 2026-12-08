@@ -23,21 +23,22 @@ describe("setup step landing", () => {
     render(<Configurator />);
     const h1s = screen.getAllByRole("heading", { level: 1 });
     expect(h1s).toHaveLength(1);
-    expect(h1s[0].textContent).toBe("A spec gate before your agent writes code.");
+    expect(h1s[0].textContent).toBe("Plan and lock your specs before your agent writes code.");
   });
 
   it("has exactly one h1 on the prompt step", async () => {
     render(<Configurator />);
     await userEvent.setup().click(screen.getByRole("button", { name: "Generate prompt" }));
+    await screen.findByRole("heading", { level: 1, name: /GATEKEEPER_PROMPT\.md is ready/ });
     const h1s = screen.getAllByRole("heading", { level: 1 });
     expect(h1s).toHaveLength(1);
     expect(h1s[0].textContent).toBe("Your GATEKEEPER_PROMPT.md is ready");
   });
 
-  it("says the prompt is for an AI chat or a coding agent", () => {
+  it("says the prompt is for an AI chat or coding agent", () => {
     const { container } = render(<Configurator />);
     const lede = container.querySelector("h1 + p");
-    expect(lede?.textContent).toContain("to paste into an AI chat or your coding agent");
+    expect(lede?.textContent).toContain("to paste into any AI chat or coding agent");
   });
 
   it("lists the target files in How it works step 3", async () => {

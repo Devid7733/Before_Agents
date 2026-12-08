@@ -16,7 +16,8 @@ const buttonLayout =
   "inline-flex items-center justify-center gap-2 whitespace-nowrap border font-semibold transition-[border-color,background-color,filter] duration-150 motion-reduce:transition-none";
 const buttonShape = `${buttonLayout} rounded-control`;
 const buttonBase = `${buttonShape} ${focusRing}`;
-const primaryFill = "border-accent bg-accent text-on-accent hover:brightness-110 active:brightness-90";
+const primaryFill =
+  "border-accent bg-accent text-on-accent hover:brightness-110 active:brightness-90 disabled:cursor-not-allowed disabled:border-disabled-bg disabled:bg-disabled-bg disabled:text-disabled-fg disabled:hover:brightness-100 disabled:active:brightness-100";
 
 /** The one primary action per area: accent fill. */
 export const buttonPrimary = `${buttonBase} ${primaryFill}`;

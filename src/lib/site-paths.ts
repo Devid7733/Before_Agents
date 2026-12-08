@@ -7,6 +7,9 @@ export const SETUP_SECTION_ID = "setup";
 /** Id of the "How it works" section. */
 export const HOW_IT_WORKS_SECTION_ID = "how-it-works";
 
+/** Id of the FAQ section sitting between #setup and #contact. */
+export const FAQ_SECTION_ID = "faq";
+
 /**
  * Id of the Contact section. It sits outside the two-step Configurator (on both steps), so it is not
  * one of the setup-step sections that send the prompt step back to setup.
@@ -29,6 +32,7 @@ export function sitePath(path: string, basePath: string = process.env.NEXT_PUBLI
 /** Root-relative links shared by the header nav and the footer (they also work from the 404 page). */
 export const HOW_IT_WORKS_HREF = sitePath(`/#${HOW_IT_WORKS_SECTION_ID}`);
 export const SETUP_HREF = sitePath(`/#${SETUP_SECTION_ID}`);
+export const FAQ_HREF = sitePath(`/#${FAQ_SECTION_ID}`);
 export const CONTACT_HREF = sitePath(`/#${CONTACT_SECTION_ID}`);
 export const LICENSE_HREF = sitePath("/LICENSE.txt");
 
