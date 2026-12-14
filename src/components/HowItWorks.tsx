@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowUp, FileText, Pause, Play } from "lucide-react";
 import { AUTOPLAY_STEP_MS, stepForKey } from "@/lib/stepper-autoplay";
 import {
@@ -55,7 +55,7 @@ const NEEDS_INPUT_COUNT = DOC_FILES.filter((f) => AUDIT_EXAMPLE[f.path]).length;
 const STEPS: readonly Step[] = [
   {
     title: "Pick your setup",
-    body: "Choose your project structure, agent setup, and where you'll paste the prompt.",
+    body: "For a new project, choose your project structure, agent setup, and where you'll paste the prompt.",
     alt: `Illustration: the setup form with ${TOPOLOGY_LABELS[DEFAULT_PROMPT_OPTIONS.topology]}, ${AGENT_MODE_OPTIONS[DEFAULT_PROMPT_OPTIONS.agentMode].label} and ${PASTE_TARGET_OPTIONS[DEFAULT_PROMPT_OPTIONS.pasteTarget].label} selected, above the Generate prompt button.`,
     visual: () => <SetupVisual />,
   },
@@ -232,7 +232,7 @@ export function HowItWorks() {
           </TabsList>
 
           <div
-            className="rounded-[1.75rem] border border-frame-line bg-linear-to-b from-frame-from to-frame-to p-2 shadow-[0_28px_70px_-40px_var(--frame-shadow)] sm:p-3 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-center"
+            className="min-w-0 rounded-[1.75rem] border border-frame-line bg-linear-to-b from-frame-from to-frame-to p-2 shadow-[0_28px_70px_-40px_var(--frame-shadow)] sm:p-3 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-center"
             {...hover}
           >
             {STEPS.map((step, i) => (
@@ -245,10 +245,12 @@ export function HowItWorks() {
                 aria-labelledby={`${idBase}-title-${i}`}
                 tabIndex={0}
                 hidden={i !== active}
-                className={`@container relative h-[31rem] overflow-hidden rounded-[1.25rem] border border-frame-panel-line bg-frame-panel sm:h-[30rem] lg:h-[33rem] ${focusRing}`}
+                className={`@container relative overflow-hidden rounded-[1.25rem] border border-frame-panel-line bg-frame-panel sm:h-[30rem] lg:h-[33rem] ${
+                  i === 3 ? "h-[24rem] sm:h-[30rem]" : "min-h-[30rem]"
+                } ${focusRing}`}
               >
                 <p className="sr-only">{step.alt}</p>
-                <div aria-hidden="true" className="flex h-full items-center justify-center p-3.5 sm:p-6">
+                <div aria-hidden="true" className="flex h-full min-h-[inherit] items-center justify-center p-3.5 sm:p-6">
                   {i === active ? step.visual() : null}
                 </div>
               </TabsContent>
@@ -312,7 +314,7 @@ const card = "rounded-xl border-illustration-line shadow-[0_12px_32px_-20px_var(
 function SetupVisual() {
   const defaults = DEFAULT_PROMPT_OPTIONS;
   return (
-    <Card className={`${card} flex w-full max-w-[31rem] flex-col gap-3.5 p-4 text-[12.5px]/[18px] @md:gap-4 @md:p-5.5 @md:text-[13.5px]/5`}>
+    <Card className={`${card} flex w-full max-w-[31rem] flex-col gap-3.5 p-3.5 text-[11.5px]/[17px] @sm:p-4 @sm:text-[12.5px]/[18px] @md:gap-4 @md:p-5.5 @md:text-[13.5px]/5`}>
       <p className="text-[14px] font-semibold @md:text-[15px]">Generate your prompt</p>
       <MiniGroup
         legend="Project structure"
@@ -376,7 +378,7 @@ function MiniGroup({
           return (
             <span
               key={option.key}
-              className={`flex min-w-0 items-center justify-center gap-2 rounded-lg border px-2.5 py-1.5 @sm:justify-start ${
+              className={`flex min-w-0 items-center justify-center gap-1.5 rounded-lg border px-1.5 py-1.5 @sm:justify-start @sm:gap-2 @sm:px-2.5 ${
                 on ? "border-accent bg-accent-soft shadow-[inset_0_0_0_1px_var(--accent)]" : "border-foreground/15"
               }`}
             >
@@ -407,16 +409,29 @@ function MiniGroup({
   );
 }
 
-const PROMPTS: Record<PasteTarget, string[]> = {
-  chatbot: buildGatekeeperPrompt({ pasteTarget: "chatbot" }).split("\n"),
-  "coding-agent": buildGatekeeperPrompt({ pasteTarget: "coding-agent" }).split("\n"),
-};
-const promptPreview = (target: PasteTarget) => PROMPTS[target].filter((line) => line.trim() !== "").slice(0, 2);
-const promptLines = (target: PasteTarget) => PROMPTS[target].length - (PROMPTS[target].at(-1) === "" ? 1 : 0);
+let cachedPrompts: Record<PasteTarget, string[]> | null = null;
+function getPrompts(): Record<PasteTarget, string[]> {
+  if (!cachedPrompts) {
+    cachedPrompts = {
+      chatbot: buildGatekeeperPrompt({ pasteTarget: "chatbot" }).split("\n"),
+      "coding-agent": buildGatekeeperPrompt({ pasteTarget: "coding-agent" }).split("\n"),
+    };
+  }
+  return cachedPrompts;
+}
 
 function PasteVisual() {
-  const chat = promptPreview("chatbot");
-  const agent = promptPreview("coding-agent");
+  const { chat, chatLines, agent, agentLines } = useMemo(() => {
+    const prompts = getPrompts();
+    const preview = (target: PasteTarget) => prompts[target].filter((line) => line.trim() !== "").slice(0, 2);
+    const lines = (target: PasteTarget) => prompts[target].length - (prompts[target].at(-1) === "" ? 1 : 0);
+    return {
+      chat: preview("chatbot"),
+      chatLines: lines("chatbot"),
+      agent: preview("coding-agent"),
+      agentLines: lines("coding-agent"),
+    };
+  }, []);
   return (
     <div className="flex w-full max-w-[34rem] flex-col items-stretch gap-2.5 @lg:grid @lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @lg:items-center @lg:gap-3">
       {/* AI chat: follows the page theme */}
@@ -432,7 +447,7 @@ function PasteVisual() {
             <FileText aria-hidden="true" className="size-4 shrink-0 text-accent" strokeWidth={1.5} />
             <span className="flex flex-col">
               <span className="font-mono text-[11px] font-semibold">{GATEKEEPER_FILENAME}</span>
-              <span className="text-[10.5px] text-foreground/70">Pasted · {promptLines("chatbot")} lines</span>
+              <span className="text-[10.5px] text-foreground/70">Pasted · {chatLines} lines</span>
             </span>
           </span>
           <p className="line-clamp-3 font-mono text-[11px]/4 text-foreground/70">{chat.join(" ")}</p>
@@ -463,7 +478,7 @@ function PasteVisual() {
             ))}
           </p>
           <span className="flex items-center justify-between gap-2">
-            <span className="text-[10.5px] text-ed-muted">{promptLines("coding-agent")} lines</span>
+            <span className="text-[10.5px] text-ed-muted">{agentLines} lines</span>
             <span className="inline-flex h-6 items-center gap-1 rounded-md bg-hero-action px-2 text-[11.5px] font-semibold text-on-hero-action">
               Send
               <ArrowUp aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={2} />
@@ -512,7 +527,7 @@ function AuditVisual() {
         <p className="border-b border-foreground/10 px-3.5 py-2.5 text-[12px]/[18px] font-semibold">
           Then writes {GATEKEEPER_TARGET_FILES.length} files
         </p>
-        <TargetFileTree nestedClassName="grid grid-cols-2 @lg:grid-cols-1" />
+        <TargetFileTree nestedClassName="grid grid-cols-1 @min-[20rem]:grid-cols-2 @lg:grid-cols-1" />
       </Card>
     </div>
   );

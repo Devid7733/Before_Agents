@@ -1,5 +1,12 @@
 // Configurator selection types, option labels, and normalizers (docs/SCHEMA.md §1, §3).
 
+export const PROJECT_MODES = ["new", "existing"] as const;
+export type ProjectMode = (typeof PROJECT_MODES)[number];
+export const PROJECT_MODE_LABELS: Record<ProjectMode, string> = {
+  new: "New project",
+  existing: "Existing project",
+};
+
 export const TOPOLOGIES = ["monorepo", "frontend", "backend"] as const;
 export type Topology = (typeof TOPOLOGIES)[number];
 
@@ -11,6 +18,8 @@ export const PASTE_TARGETS = ["chatbot", "coding-agent"] as const;
 export type PasteTarget = (typeof PASTE_TARGETS)[number];
 
 export interface PromptOptions {
+  projectMode: ProjectMode;
+  /** Remembered across modes, but used only when starting a new project. */
   topology: Topology;
   agentMode: AgentMode;
   pasteTarget: PasteTarget;
@@ -81,6 +90,21 @@ export const PASTE_TARGET_STEPS: Record<PasteTarget, readonly string[]> = {
   ],
 };
 
+export const EXISTING_PROJECT_STEPS: Record<PasteTarget, readonly string[]> = {
+  "coding-agent": [
+    "Paste the prompt into your coding agent in the existing repository.",
+    "Check the detected structure and current harness. Resolve gaps and choose whether to include `docs/AGENTS_SETUP.md`.",
+    "Review the exact changes and checks. Approve any new or changed hooks individually.",
+    "Give final approval to apply the reviewed changes directly. Check the verification report.",
+  ],
+  chatbot: [
+    "Paste the prompt into an AI chat. Share only the redacted excerpts it needs.",
+    "Check the inferred structure and current harness. Choose whether to include `docs/AGENTS_SETUP.md`.",
+    "Review the proposal, including any hooks, and approve the files and patches you want.",
+    "Apply the approved changes manually and run the suggested checks in your repository.",
+  ],
+};
+
 export const DEFAULT_TOPOLOGY: Topology = "monorepo";
 export const DEFAULT_AGENT_MODE: AgentMode = "multi-agent";
 export const DEFAULT_PASTE_TARGET: PasteTarget = "coding-agent";
@@ -88,6 +112,7 @@ export const EMPTY_NOTES_TEXT = "None yet";
 export const PROJECT_NOTES_MAX_LENGTH = 3000;
 
 export const DEFAULT_PROMPT_OPTIONS: PromptOptions = {
+  projectMode: "new",
   topology: DEFAULT_TOPOLOGY,
   agentMode: DEFAULT_AGENT_MODE,
   pasteTarget: DEFAULT_PASTE_TARGET,
@@ -160,6 +185,7 @@ export function renderNotes(value: unknown): string {
 
 export function normalizePromptOptions(input?: Partial<Record<keyof PromptOptions, unknown>>): PromptOptions {
   return {
+    projectMode: input?.projectMode === "existing" ? "existing" : "new",
     topology: normalizeTopology(input?.topology),
     agentMode: normalizeAgentMode(input?.agentMode),
     pasteTarget: normalizePasteTarget(input?.pasteTarget),

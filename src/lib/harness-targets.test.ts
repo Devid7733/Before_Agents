@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { AGENT_MODES, TOPOLOGIES, TOPOLOGY_LABELS } from "./config";
 import {
+  AGENT_MODE_HELP,
   ARTIFACT_KINDS,
   artifactTarget,
   baseHarnessFiles,
+  EXISTING_PROJECT_CATALOG,
   HARNESS_TOOL_LABELS,
   HARNESS_TOOLS,
   itemPath,
   MODE_TOOLS,
   renderBaseHarness,
+  renderExistingProjectCatalog,
   renderKindGuide,
   renderStarterCatalog,
   renderTargetFormats,
@@ -87,6 +90,48 @@ describe("rendering", () => {
   });
 });
 
+describe("agent mode help", () => {
+  it.each(AGENT_MODES)("provides non-empty overview, setup, and note for %s", (mode) => {
+    const help = AGENT_MODE_HELP[mode];
+    expect(help.overview.trim().length).toBeGreaterThan(0);
+    expect(help.setup.trim().length).toBeGreaterThan(0);
+    expect(help.note?.trim().length).toBeGreaterThan(0);
+  });
+
+  it("matches each mode's actual harness paths without cross-tool leaks", () => {
+    const multiText = `${AGENT_MODE_HELP["multi-agent"].overview} ${AGENT_MODE_HELP["multi-agent"].setup} ${AGENT_MODE_HELP["multi-agent"].note}`;
+    expect(multiText).toContain("`AGENTS.md`");
+    expect(multiText).toContain("`CLAUDE.md`");
+    expect(multiText).toContain("`.claude/skills`");
+    expect(multiText).toContain("`.codex/config.toml`");
+    expect(multiText).toContain("`.agents/`");
+
+    const claudeText = `${AGENT_MODE_HELP.claude.overview} ${AGENT_MODE_HELP.claude.setup} ${AGENT_MODE_HELP.claude.note}`;
+    expect(claudeText).toContain("`CLAUDE.md`");
+    expect(claudeText).toContain("`.claude/rules/`");
+    expect(claudeText).toContain("`.claude/settings.json`");
+    expect(claudeText).toContain("`CLAUDE.local.md`");
+    expect(claudeText).not.toContain(".codex/");
+    expect(claudeText).not.toContain(".agents/");
+
+    const codexText = `${AGENT_MODE_HELP.codex.overview} ${AGENT_MODE_HELP.codex.setup} ${AGENT_MODE_HELP.codex.note}`;
+    expect(codexText).toContain("`AGENTS.md`");
+    expect(codexText).toContain("`.codex/config.toml`");
+    expect(codexText).toContain("`.codex/agents/*.toml`");
+    expect(codexText).toContain("`.agents/skills/`");
+    expect(codexText).not.toContain(".claude/");
+    expect(codexText).not.toContain("CLAUDE.md");
+
+    const agText = `${AGENT_MODE_HELP.antigravity.overview} ${AGENT_MODE_HELP.antigravity.setup} ${AGENT_MODE_HELP.antigravity.note}`;
+    expect(agText).toContain("`AGENTS.md`");
+    expect(agText).toContain("`.agents/rules/`");
+    expect(agText).toContain("`.agents/hooks.json`");
+    expect(agText).toContain("`trigger`");
+    expect(agText).not.toContain(".claude/");
+    expect(agText).not.toContain(".codex/");
+  });
+});
+
 describe("starter catalog", () => {
   it.each(TOPOLOGIES)("renders %s starter agents and skills with kebab-case names and universal/conditional groups", (topology) => {
     const catalog = STARTER_CATALOG[topology];
@@ -129,6 +174,29 @@ describe("starter catalog", () => {
     expect(monorepo).toContain("`backend-developer`");
     expect(monorepo).toContain("`tdd`");
     expect(monorepo).toContain("`frontend-design`");
+  });
+
+  it("renders a topology-agnostic existing-project catalog with universal defaults and conditional stack/structure items", () => {
+    for (const item of [...EXISTING_PROJECT_CATALOG.agents, ...EXISTING_PROJECT_CATALOG.skills]) {
+      expect(item.name).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    }
+    const universalAgents = EXISTING_PROJECT_CATALOG.agents.filter((i) => !i.conditional).map((i) => i.name);
+    const universalSkills = EXISTING_PROJECT_CATALOG.skills.filter((i) => !i.conditional).map((i) => i.name);
+    expect(universalAgents).toEqual(["code-reviewer", "debugger", "security-auditor", "test-automator"]);
+    expect(universalSkills).toEqual(["handoff", "token-efficiency"]);
+
+    const rendered = renderExistingProjectCatalog();
+    expect(rendered).toContain("### Recommended Default & Candidate Agents and Skills");
+    expect(rendered).toContain("unless equivalent coverage already exists in the repository");
+    expect(rendered).toContain("when the detected structure or stack matches them");
+    expect(rendered).toContain("`fullstack-developer`");
+    expect(rendered).toContain("`frontend-developer`");
+    expect(rendered).toContain("`backend-developer`");
+    expect(rendered).toContain("`design-bridge`");
+    expect(rendered).toContain("`tdd`");
+    expect(rendered).toContain("`frontend-design`");
+    expect(rendered).toContain("`supabase`");
+    expect(rendered).not.toMatch(/\.claude\/|\.codex\/|\.agents\/|CLAUDE\.md|config\.toml|None yet/);
   });
 });
 

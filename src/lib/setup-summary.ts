@@ -6,6 +6,7 @@ import {
   EMPTY_NOTES_TEXT,
   normalizeNotes,
   PASTE_TARGET_OPTIONS,
+  PROJECT_MODE_LABELS,
   TOPOLOGY_LABELS,
   type PromptOptions,
 } from "./config";
@@ -17,7 +18,7 @@ export const NOTES_ADDED_TEXT = "Added";
 export const SETUP_SUMMARY_SEPARATOR = " · ";
 
 export interface SetupSummary {
-  /** Short labels in form order: project structure, agent setup, paste target. */
+  /** New project structure or existing project, agent setup, paste target. */
   choices: readonly [string, string, string];
   /** NOTES_ADDED_TEXT or EMPTY_NOTES_TEXT. */
   notes: string;
@@ -26,7 +27,7 @@ export interface SetupSummary {
 export function setupSummary(options: PromptOptions): SetupSummary {
   return {
     choices: [
-      TOPOLOGY_LABELS[options.topology],
+      options.projectMode === "existing" ? PROJECT_MODE_LABELS.existing : TOPOLOGY_LABELS[options.topology],
       AGENT_MODE_OPTIONS[options.agentMode].label,
       PASTE_TARGET_OPTIONS[options.pasteTarget].label,
     ],

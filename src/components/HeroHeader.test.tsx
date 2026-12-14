@@ -53,11 +53,14 @@ describe("SiteHeader", () => {
     expect(screen.queryByText("Open source. Runs entirely in your browser.")).toBeNull();
   });
 
-  it("has no star count next to the GitHub link", () => {
+  it("has no star count next to the GitHub link, and shortens it visually on mobile", () => {
     render(<SiteHeader />);
     const link = screen.getByRole("link", { name: /^Star on GitHub/ });
     expect(link.textContent).toBe("Star on GitHub (opens in a new tab)");
     expect(link.textContent).not.toMatch(/\d/);
+    const suffix = within(link).getByText(/on GitHub/);
+    expect(suffix.className).toContain("sr-only");
+    expect(suffix.className).toContain("sm:not-sr-only");
   });
 
   it("has no h1 (the hero owns it)", () => {

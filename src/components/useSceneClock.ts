@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 import { nextSceneChange, SCENE_HOLD_S, type SceneTimeline } from "@/lib/scene-timeline";
 
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
@@ -24,6 +24,39 @@ export function usePrefersReducedMotion(): boolean {
     () => !canMatchMedia() || window.matchMedia(REDUCE_QUERY).matches,
     () => true,
   );
+}
+
+/**
+ * True while the target element is on screen and the browser tab is visible, so off-screen or
+ * background animations don't waste CPU/battery. Defaults to true when IntersectionObserver is unavailable.
+ */
+export function useSceneActive(target: RefObject<HTMLElement | null>, enabled: boolean): boolean {
+  const [onScreen, setOnScreen] = useState(true);
+  const [tabVisible, setTabVisible] = useState(true);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const sync = () => setTabVisible(document.visibilityState !== "hidden");
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, [enabled]);
+
+  useEffect(() => {
+    const el = target.current;
+    if (!enabled || !el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (entry) setOnScreen(entry.isIntersecting);
+      },
+      { threshold: 0 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [enabled, target]);
+
+  return onScreen && tabVisible;
 }
 
 /**

@@ -1,9 +1,21 @@
+"use client";
+
 import { useId, type ComponentType } from "react";
+import * as AccordionPrimitive from "@radix-ui/react-accordion";
+import { CircleQuestionMark } from "lucide-react";
+import { splitInlineCode } from "@/lib/inline-code";
+import { focusRing } from "./styles";
 import { Badge } from "./ui/badge";
 import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 
 /** A decorative icon component; OptionGroup sets its size and colour. */
 type OptionIcon = ComponentType<{ className?: string }>;
+
+export interface OptionHelp {
+  overview: string;
+  setup: string;
+  note?: string;
+}
 
 interface OptionGroupProps<T extends string> {
   legend: string;
@@ -24,11 +36,30 @@ interface OptionGroupProps<T extends string> {
   badgeTones?: Partial<Record<T, string>>;
   /** Optional decorative icon per option (aria-hidden; the radio keeps its label as its name). */
   icons?: Partial<Record<T, OptionIcon>>;
+  /** Optional inline help disclosure per option, toggled by a `?` button outside the radio `<label>`. */
+  helps?: Partial<Record<T, OptionHelp>>;
   /** Grid classes for the option cards, e.g. "sm:grid-cols-3". Cards stack when omitted. */
   columns?: string;
   value: T;
   onChange: (value: T) => void;
 }
+
+const inlineCode = "font-mono text-[0.92em] text-foreground";
+
+function renderInlineText(text: string) {
+  return splitInlineCode(text).map((segment, i) =>
+    segment.code ? (
+      <code key={i} className={inlineCode}>
+        {segment.text}
+      </code>
+    ) : (
+      segment.text
+    ),
+  );
+}
+
+const cardSurface =
+  "rounded-xl border border-control-line bg-background text-base/6 transition-[border-color,background-color,box-shadow] duration-150 hover:border-accent-line hover:bg-accent-faint has-[[data-state=checked]]:border-accent has-[[data-state=checked]]:bg-accent-soft has-[[data-state=checked]]:shadow-[inset_0_0_0_1px_var(--accent)] has-[[data-slot=radio-group-item]:focus-visible]:outline-2 has-[[data-slot=radio-group-item]:focus-visible]:outline-offset-2 has-[[data-slot=radio-group-item]:focus-visible]:outline-foreground/60 motion-reduce:transition-none";
 
 /** Radix-backed shadcn RadioGroup rendered as selectable cards. */
 export function OptionGroup<T extends string>({
@@ -41,6 +72,7 @@ export function OptionGroup<T extends string>({
   badgeIcons,
   badgeTones,
   icons,
+  helps,
   columns = "",
   value,
   onChange,
@@ -67,6 +99,7 @@ export function OptionGroup<T extends string>({
           const BadgeIcon: OptionIcon | undefined = badge ? badgeIcons?.[option] : undefined;
           const Icon: OptionIcon | undefined = icons?.[option];
           const badgeTone = badgeTones?.[option];
+          const help = helps?.[option];
           const labelId = `${idBase}-${option}-label`;
           const badgeId = `${idBase}-${option}-badge`;
           const descriptionId = `${idBase}-${option}-description`;
@@ -78,14 +111,8 @@ export function OptionGroup<T extends string>({
               {labels[option]}
             </span>
           );
-          return (
-            <label
-              key={option}
-              htmlFor={itemId}
-              // Hover: accent edge and faint tint. Selected (data-state="checked"): solid accent edge,
-              // inset ring and a stronger tint, and it wins over hover.
-              className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-control-line bg-background px-4 py-3.5 text-base/6 transition-[border-color,background-color,box-shadow] duration-150 hover:border-accent-line hover:bg-accent-faint has-[[data-state=checked]]:border-accent has-[[data-state=checked]]:bg-accent-soft has-[[data-state=checked]]:shadow-[inset_0_0_0_1px_var(--accent)] has-[[data-slot=radio-group-item]:focus-visible]:outline-2 has-[[data-slot=radio-group-item]:focus-visible]:outline-offset-2 has-[[data-slot=radio-group-item]:focus-visible]:outline-foreground/60 motion-reduce:transition-none"
-            >
+          const radioBody = (
+            <>
               <RadioGroupItem
                 id={itemId}
                 value={option}
@@ -113,7 +140,46 @@ export function OptionGroup<T extends string>({
                   </span>
                 ) : null}
               </span>
-            </label>
+            </>
+          );
+
+          if (!help) {
+            return (
+              <label key={option} htmlFor={itemId} className={`flex cursor-pointer items-start gap-2.5 px-4 py-3.5 ${cardSurface}`}>
+                {radioBody}
+              </label>
+            );
+          }
+
+          return (
+            <AccordionPrimitive.Root key={option} type="single" collapsible asChild>
+              <AccordionPrimitive.Item value={option} className={`group flex flex-col ${cardSurface}`}>
+                <div className="flex items-start gap-2 pr-3">
+                  <label htmlFor={itemId} className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5 py-3.5 pl-4">
+                    {radioBody}
+                  </label>
+                  <AccordionPrimitive.Trigger
+                    type="button"
+                    aria-label={`About ${labels[option]}`}
+                    className={`mt-3.5 grid size-6.5 shrink-0 cursor-pointer place-items-center rounded-full border border-control-line bg-background text-foreground/70 transition-[border-color,background-color,color] duration-150 hover:border-accent-line hover:bg-accent-soft hover:text-accent data-[state=open]:border-accent data-[state=open]:bg-accent-soft data-[state=open]:text-accent motion-reduce:transition-none ${focusRing}`}
+                  >
+                    <CircleQuestionMark aria-hidden="true" className="size-3.5" strokeWidth={2} />
+                  </AccordionPrimitive.Trigger>
+                </div>
+                <AccordionPrimitive.Content className="data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down overflow-hidden motion-reduce:animate-none">
+                  <div className="px-3.5 pb-3.5">
+                    <div className="flex flex-col gap-1.5 rounded-lg border border-card-line bg-workspace-aside px-3 py-2.5 text-[13px]/[19px] text-foreground/85 group-has-[[data-state=checked]]:bg-background/85 dark:group-has-[[data-state=checked]]:bg-background/45">
+                      <p>{renderInlineText(help.overview)}</p>
+                      <p>
+                        <span className="font-semibold text-foreground">Setup: </span>
+                        {renderInlineText(help.setup)}
+                      </p>
+                      {help.note ? <p className="text-[12.5px]/[18px] text-foreground/70">{renderInlineText(help.note)}</p> : null}
+                    </div>
+                  </div>
+                </AccordionPrimitive.Content>
+              </AccordionPrimitive.Item>
+            </AccordionPrimitive.Root>
           );
         })}
       </RadioGroup>

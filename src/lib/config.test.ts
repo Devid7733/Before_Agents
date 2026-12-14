@@ -111,6 +111,7 @@ describe("normalizePromptOptions", () => {
 
   it("repairs invalid fields independently", () => {
     expect(normalizePromptOptions({ topology: "backend", agentMode: "nope", projectNotes: "  x " })).toEqual({
+      projectMode: "new",
       topology: "backend",
       agentMode: "multi-agent",
       pasteTarget: "coding-agent",

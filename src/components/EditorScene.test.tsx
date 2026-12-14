@@ -194,6 +194,45 @@ describe("EditorScene with motion allowed", () => {
     unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it("pauses timers when scrolled offscreen or tab is hidden", () => {
+    let observerCallback: ((entries: { isIntersecting: boolean }[]) => void) | undefined;
+    class FakeIO {
+      observe = vi.fn();
+      disconnect = vi.fn();
+      constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
+        observerCallback = cb;
+      }
+    }
+    let visibility: "visible" | "hidden" = "visible";
+    Object.defineProperty(globalThis, "IntersectionObserver", { configurable: true, writable: true, value: FakeIO });
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+    try {
+      render(<EditorScene />);
+      expect(vi.getTimerCount()).toBe(1);
+
+      act(() => observerCallback?.([{ isIntersecting: false }]));
+      expect(vi.getTimerCount()).toBe(0);
+
+      act(() => observerCallback?.([{ isIntersecting: true }]));
+      expect(vi.getTimerCount()).toBe(1);
+
+      visibility = "hidden";
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(vi.getTimerCount()).toBe(0);
+
+      visibility = "visible";
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(vi.getTimerCount()).toBe(1);
+    } finally {
+      Reflect.deleteProperty(globalThis, "IntersectionObserver");
+      Reflect.deleteProperty(document, "visibilityState");
+    }
+  });
 });
 
 describe('EditorScene variant="compact"', () => {

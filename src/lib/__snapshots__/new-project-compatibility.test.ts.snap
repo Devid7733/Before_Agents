@@ -1,0 +1,30 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`preserves the original New Project prompt bytes across all 24 configurations 1`] = `
+{
+  "backend/antigravity/chatbot": "1d400135809d1c07b4c37498399efc69c800a54a767b31d61315aba5cc1eb6fe",
+  "backend/antigravity/coding-agent": "d34b1f8c83fe1dd44ef50477a41727c0cefad025d6c3affdb0fd718fa9c45dce",
+  "backend/claude/chatbot": "92032dc907f377cb6779b945de0ef036a6492685f469d30c4cc0508fcf3456e8",
+  "backend/claude/coding-agent": "4ffafd4453e638095d4fb02f52f3b55c6f74f6c0626fb627af32a6ef6f7f2907",
+  "backend/codex/chatbot": "ffbc06696600f9841e705dd7c0026d505040442c22bd11a8fe123a5f457bee7b",
+  "backend/codex/coding-agent": "0fbb0891e254c355c1f0c11a535fa89eae54711a63c4e1eb822a3f3191732be3",
+  "backend/multi-agent/chatbot": "275843deee78235f2dcf1b839a3e3f0d40bfa7d4bb37fc1cf32bd5a8ed84296c",
+  "backend/multi-agent/coding-agent": "807da34756bd23c3343e3ed283634384ddb6fde98d640fd3a8afa959f840ce82",
+  "frontend/antigravity/chatbot": "9b9c949272e8c328b9a8b2244347bcb31dc3dc0100b3a8bdd158180e885ea280",
+  "frontend/antigravity/coding-agent": "ace4247243a04c80440b2f6ca211d7746acb41b081b3968306711c83a5930e70",
+  "frontend/claude/chatbot": "a02512d76647db9510d926ea4b663f08f8c758fb67913ab45ba780f74f0c5140",
+  "frontend/claude/coding-agent": "b1cae8688e44a92a77064cbe0217d2975f817a091eaf180dfdaa9eff35a04eae",
+  "frontend/codex/chatbot": "cd7b2095ec7a1575757ae8ff2d12e090804e3ebc8e361cc6baba7b141b6d3e2f",
+  "frontend/codex/coding-agent": "4e40e9b0b08709162aaddee8a1a760f36a80da15b1c88f5d37a005337968aff1",
+  "frontend/multi-agent/chatbot": "5ed18daf9cafba772501ae24ca6887d2a8e8ee33b92c2128ab558afcfa8dfd41",
+  "frontend/multi-agent/coding-agent": "3f04938e355ce30ef72295187e2826725a0e221306fd3152a9f6993d9f318f6d",
+  "monorepo/antigravity/chatbot": "8986584ba2bce93672b44e760aa5d8b5daf9c19a4cc5bb83642aafe9a29f920f",
+  "monorepo/antigravity/coding-agent": "8adddfe32149e2a309e6a5b1d1ec2be5a793345ccaf89115bd0ecfc6b4c7a644",
+  "monorepo/claude/chatbot": "5020b8f387038891e1e60fec75271771488267d1ed68124d602ce85837c01d26",
+  "monorepo/claude/coding-agent": "fb617f47a55d6ea11bee2c86a42e519fdadc87cc76a173f0eec7f464a6d01df3",
+  "monorepo/codex/chatbot": "e52f711caefb73cb8dfce5fbc0b107823f33523112bc6a232a6bdc62314963de",
+  "monorepo/codex/coding-agent": "69619593085306b4ce1e31544d7f87ffd729ad77fc21c9752440ef049585c9a7",
+  "monorepo/multi-agent/chatbot": "903dd659a2e1c709793bd56d45da6cc021b6897358e23dbcd13308c59db3138b",
+  "monorepo/multi-agent/coding-agent": "4b364981e656ca0735a6a13fb9a61db2ca2d81b85bf94287e59b129076a29e41",
+}
+`;

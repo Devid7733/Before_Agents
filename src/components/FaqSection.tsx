@@ -17,13 +17,13 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     id: "existing-repo",
     question: "Can I use this on an existing repository, or only new projects?",
     answer:
-      "Both. Pick `Coding agent` and paste `GATEKEEPER_PROMPT.md` into your coding agent inside your repository — the agent reads any existing `README.md`, `START.md`, and `docs/*.md` first, summarizes what is already settled, and asks only for what is missing. It also asks before overwriting any existing target file.",
+      "Both. Choose Existing project and paste `GATEKEEPER_PROMPT.md` into a coding agent in your repository. It detects the structure, reviews existing rules, skills, agents and hooks, and shows you the proposed changes for approval. You can include `docs/AGENTS_SETUP.md` as a blueprint. No scaffolding or project specs are required.",
   },
   {
     id: "coding-agent-vs-chat",
     question: "Why is Coding agent recommended over AI chat?",
     answer:
-      "In `Coding agent` mode, the agent inspects your repository directly, writes `START.md` and the six `docs/*.md` files to disk for you, and can use its built-in multiple-choice picker instead of long text replies. `AI chat` is still handy if you want to brainstorm in a chat first and save the files manually afterwards.",
+      "A coding agent can inspect your repository and write approved files directly. For a new project it prepares `START.md` and six planning documents. For an existing project it applies the approved harness changes and reports its checks. In AI chat, share only the context needed and apply the files or patches yourself.",
   },
   {
     id: "privacy-local",

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PASTE_TARGET_STEPS, PROJECT_NOTES_MAX_LENGTH } from "@/lib/config";
@@ -125,6 +125,127 @@ describe("Configurator setup → prompt flow", () => {
       vi.advanceTimersByTime(GENERATE_DELAY_MS);
     });
     expect(error).not.toHaveBeenCalled();
+  });
+});
+
+describe("Target agent setup help disclosures", () => {
+  it("toggles inline overviews and setup paths independently without changing selection", async () => {
+    const user = setup();
+    render(<Configurator />);
+
+    const agentGroup = screen.getByRole("group", { name: "Target agent setup" });
+    const modeGroup = screen.getByRole("group", { name: "Project mode" });
+    const structureGroup = screen.getByRole("group", { name: "Project structure" });
+    const pasteGroup = screen.getByRole("group", { name: "Where will you paste the prompt?" });
+
+    expect(within(modeGroup).queryByRole("button")).toBeNull();
+    expect(within(structureGroup).queryByRole("button")).toBeNull();
+    expect(within(pasteGroup).queryByRole("button")).toBeNull();
+
+    const multiRadio = within(agentGroup).getByRole("radio", { name: "Multi-Agent" });
+    expect(multiRadio.getAttribute("aria-checked")).toBe("true");
+
+    for (const label of ["Multi-Agent", "Claude Code", "OpenAI Codex", "Google Antigravity"]) {
+      const btn = within(agentGroup).getByRole("button", { name: `About ${label}` });
+      expect(btn.getAttribute("aria-expanded")).toBe("false");
+    }
+
+    const claudeHelpBtn = within(agentGroup).getByRole("button", { name: "About Claude Code" });
+    const codexHelpBtn = within(agentGroup).getByRole("button", { name: "About OpenAI Codex" });
+
+    await user.click(claudeHelpBtn);
+    expect(claudeHelpBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(multiRadio.getAttribute("aria-checked")).toBe("true");
+    expect(within(agentGroup).getByText(/Targets Anthropic Claude Code only/)).toBeTruthy();
+    expect(within(agentGroup).getByText(".claude/rules/")).toBeTruthy();
+
+    await user.click(codexHelpBtn);
+    expect(claudeHelpBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(codexHelpBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(multiRadio.getAttribute("aria-checked")).toBe("true");
+    expect(within(agentGroup).getByText(".codex/config.toml")).toBeTruthy();
+
+    await user.click(claudeHelpBtn);
+    expect(claudeHelpBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(within(agentGroup).queryByText(".claude/rules/")).toBeNull();
+    expect(within(agentGroup).getByText(".codex/config.toml")).toBeTruthy();
+  });
+
+  it("works in Existing project mode as well", async () => {
+    const user = setup();
+    render(<Configurator />);
+
+    await user.click(screen.getByRole("radio", { name: "Existing project" }));
+    const agentGroup = screen.getByRole("group", { name: "Target agent setup" });
+    const antigravityBtn = within(agentGroup).getByRole("button", { name: "About Google Antigravity" });
+
+    await user.click(antigravityBtn);
+    expect(antigravityBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(within(agentGroup).getByText(".agents/hooks.json")).toBeTruthy();
+    expect(within(agentGroup).getByRole("radio", { name: "Multi-Agent" }).getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("Existing project", () => {
+  it("switches by keyboard, keeps the selected tools and notes and restores the new project structure", async () => {
+    const user = setup();
+    render(<Configurator />);
+    const radio = (name: string) => screen.getByRole("radio", { name });
+    await user.click(radio("Backend"));
+    await user.click(radio("OpenAI Codex"));
+    await user.type(screen.getByLabelText(/Project notes/), NOTES);
+    await user.click(radio("New project"));
+    // Radix moves focus on a timer and selects the focused radio while the arrow is down.
+    await user.keyboard("{ArrowRight>}");
+    await waitFor(() => expect(document.activeElement).toBe(radio("Existing project")));
+    await user.keyboard("{/ArrowRight}");
+    expect(radio("Existing project").getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByRole("group", { name: "Project structure" })).toBeNull();
+    screen.getByText("Existing project · OpenAI Codex · Coding agent");
+    await generate(user);
+
+    const text = promptPre().textContent;
+    expect(text).toContain("Apply these harness changes?");
+    expect(text).toContain(NOTES);
+    expect(text).not.toContain("Backend");
+    const summary = within(screen.getByRole("region", { name: "Setup" }));
+    summary.getByText("Existing project");
+    summary.getByText("Automatic detection");
+    const steps = screen.getByRole("region", { name: "What happens next" }).textContent;
+    expect(steps).toContain("docs/AGENTS_SETUP.md");
+    expect(steps).not.toContain("START.md");
+
+    await user.click(screen.getByRole("button", { name: "Edit setup" }));
+    expect(radio("Existing project").getAttribute("aria-checked")).toBe("true");
+    await user.click(radio("New project"));
+    expect(radio("Backend").getAttribute("aria-checked")).toBe("true");
+    expect(radio("OpenAI Codex").getAttribute("aria-checked")).toBe("true");
+    expect((screen.getByLabelText(/Project notes/) as HTMLTextAreaElement).value).toBe(NOTES);
+    await generate(user);
+    expect(promptPre().textContent).toContain("Project Topology:** Backend");
+    expectNextSteps("coding-agent");
+  });
+
+  it("copies and downloads the preview with manual chat steps and no setup runner", async () => {
+    const user = setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    setClipboard({ writeText });
+    const createObjectURL = vi.fn().mockReturnValue("blob:test");
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    render(<Configurator />);
+    await user.click(screen.getByRole("radio", { name: "Existing project" }));
+    await user.click(screen.getByRole("radio", { name: "AI chat" }));
+    await generate(user);
+    const text = promptPre().textContent;
+    expect(text).toContain("Generate these files and patches?");
+    const steps = screen.getByRole("region", { name: "What happens next" }).textContent;
+    expect(steps).toContain("manually");
+    expect(steps).not.toContain("START.md");
+    await user.click(screen.getByRole("button", { name: "Copy prompt" }));
+    expect(writeText).toHaveBeenCalledWith(text);
+    await user.click(screen.getByRole("button", { name: "Download .md" }));
+    expect(await (createObjectURL.mock.calls[0][0] as Blob).text()).toBe(text);
   });
 });
 

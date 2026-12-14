@@ -112,7 +112,7 @@ export function SiteFooter() {
       {/* Decorative wordmark: very low contrast in both themes (a faint blue fading down in light), sized to
           the viewport, clipped by the footer. */}
       <div aria-hidden="true" className="pointer-events-none mt-8 overflow-hidden px-4 text-center select-none sm:mt-12">
-        <span className="inline-block bg-linear-to-b from-wordmark-from to-wordmark-to bg-clip-text pb-[0.24em] text-[clamp(3rem,15.5vw,13.5rem)]/[0.9] font-bold tracking-[-0.055em] whitespace-nowrap text-transparent">
+        <span className="inline-block bg-linear-to-b from-wordmark-from to-wordmark-to bg-clip-text pb-[0.24em] text-[clamp(2.25rem,13.2vw,13.5rem)]/[0.9] font-bold tracking-[-0.055em] whitespace-nowrap text-transparent">
           Before_Agents
         </span>
       </div>

@@ -1,6 +1,7 @@
 // Deterministic GATEKEEPER_PROMPT.md builder (docs/SCHEMA.md §2, docs/PRD.md §3).
 // The wording is tuned by behavioural evals (real models + simulated users); see docs/SCHEMA.md §2.
 import { TOKEN_EFFICIENCY_SKILL } from "@/templates/token-efficiency";
+import { buildExistingProjectPrompt } from "./existing-project-prompt";
 import {
   AGENT_MODE_LABELS,
   EMPTY_NOTES_TEXT,
@@ -64,6 +65,14 @@ export function renderProjectNotes(notes: unknown): string {
 
 export function buildGatekeeperPrompt(input?: Partial<Record<keyof PromptOptions, unknown>>): string {
   const options = normalizePromptOptions(input);
+  if (options.projectMode === "existing") {
+    return buildExistingProjectPrompt({
+      filename: GATEKEEPER_FILENAME,
+      agentMode: options.agentMode,
+      pasteTarget: options.pasteTarget,
+      notes: renderProjectNotes(options.projectNotes),
+    });
+  }
   const topology = TOPOLOGY_LABELS[options.topology];
   const agentMode = AGENT_MODE_LABELS[options.agentMode];
   const docsCount = GATEKEEPER_TARGET_FILES.filter((f) => f.path.startsWith("docs/")).length;

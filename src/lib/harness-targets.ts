@@ -26,6 +26,44 @@ export const MODE_TOOLS: Record<AgentMode, readonly HarnessTool[]> = {
   antigravity: ["antigravity"],
 };
 
+export interface AgentModeHelp {
+  overview: string;
+  setup: string;
+  note?: string;
+}
+
+/** Concise inline help shown when clicking the `?` disclosure on each Target agent setup card. */
+export const AGENT_MODE_HELP: Record<AgentMode, AgentModeHelp> = {
+  "multi-agent": {
+    overview:
+      "Configures Claude Code, OpenAI Codex, and Google Antigravity together so you can switch agents without duplicating skills or hook scripts.",
+    setup:
+      "`AGENTS.md`, `CLAUDE.md` (`@AGENTS.md`), `.claude/skills` -> `../.agents/skills`, `.claude/settings.json`, `.codex/config.toml`, plus native rules, agents, and hooks per tool.",
+    note: "Skills and hook scripts live once under `.agents/`, while each tool keeps its own rules, agent definitions, and hook config.",
+  },
+  claude: {
+    overview:
+      "Targets Anthropic Claude Code only, keeping shared repository rules in `AGENTS.md` imported via `CLAUDE.md`.",
+    setup:
+      "`AGENTS.md`, `CLAUDE.md`, `.claude/rules/`, `.claude/skills/`, `.claude/agents/`, `.claude/settings.json`, and `.claude/hooks/`.",
+    note: "Adds `CLAUDE.local.md` and `.claude/settings.local.json` to `.gitignore`.",
+  },
+  codex: {
+    overview:
+      "Targets OpenAI Codex with repo-wide rules in `AGENTS.md`, scoped nested `AGENTS.md` rules, and TOML subagents.",
+    setup:
+      "`AGENTS.md`, `<folder>/AGENTS.md`, `.codex/config.toml`, `.codex/agents/*.toml`, `.codex/hooks.json`, `.codex/hooks/`, and `.agents/skills/`.",
+    note: "Project agents and hooks load once the repo is trusted in `~/.codex/config.toml`; ignores `.codex/*.local.*`.",
+  },
+  antigravity: {
+    overview:
+      "Targets Google Antigravity using `.agents/` for rules, skills, subagents, and JSON lifecycle hooks.",
+    setup:
+      "`AGENTS.md`, `.agents/rules/`, `.agents/skills/`, `.agents/agents/`, `.agents/hooks.json`, and `.agents/hooks/`.",
+    note: "Rules use `trigger` frontmatter (`always_on`, `glob`, `model_decision`, or `manual`).",
+  },
+};
+
 const CLAUDE_IGNORES = ["CLAUDE.local.md", ".claude/settings.local.json"];
 const CODEX_IGNORES = [".codex/*.local.*"];
 
@@ -287,6 +325,11 @@ const PERFORMANCE_ENGINEER: StarterCatalogItem = {
   conditional: true,
 };
 
+const FULLSTACK_AGENT: StarterCatalogItem = {
+  name: "fullstack-developer",
+  description: "builds end-to-end vertical slices spanning database, API, shared types, and UI",
+};
+
 const BACKEND_AGENT: StarterCatalogItem = {
   name: "backend-developer",
   description: "implements server endpoints, business logic, data access, and migrations",
@@ -300,6 +343,12 @@ const FRONTEND_AGENT: StarterCatalogItem = {
 const API_DESIGNER_CORE: StarterCatalogItem = {
   name: "api-designer",
   description: "designs REST/GraphQL/RPC contracts, validation schemas, auth patterns, and versioning",
+};
+
+const DESIGN_BRIDGE_AGENT: StarterCatalogItem = {
+  name: "design-bridge",
+  description: "translates an external design spec or brand reference into UI styling tokens and guidelines (when matching an existing design system)",
+  conditional: true,
 };
 
 const SHARED_UNIVERSAL_SKILLS: readonly StarterCatalogItem[] = [
@@ -334,7 +383,7 @@ const FRONTEND_CONDITIONAL_SKILLS: readonly StarterCatalogItem[] = [
 export const STARTER_CATALOG: Record<Topology, TopologyStarterCatalog> = {
   monorepo: {
     agents: [
-      { name: "fullstack-developer", description: "builds end-to-end vertical slices spanning database, API, shared types, and UI" },
+      FULLSTACK_AGENT,
       FRONTEND_AGENT,
       BACKEND_AGENT,
       ...SHARED_UNIVERSAL_AGENTS,
@@ -353,11 +402,7 @@ export const STARTER_CATALOG: Record<Topology, TopologyStarterCatalog> = {
     agents: [
       FRONTEND_AGENT,
       ...SHARED_UNIVERSAL_AGENTS,
-      {
-        name: "design-bridge",
-        description: "translates an external design spec or brand reference into UI styling tokens and guidelines (when matching an existing design system)",
-        conditional: true,
-      },
+      DESIGN_BRIDGE_AGENT,
       PERFORMANCE_ENGINEER,
     ],
     skills: [
@@ -379,6 +424,34 @@ export const STARTER_CATALOG: Record<Topology, TopologyStarterCatalog> = {
       ...BACKEND_CONDITIONAL_SKILLS,
     ],
   },
+};
+
+/** Topology-agnostic starter Agents and Skills for Existing Project mode. */
+export const EXISTING_PROJECT_CATALOG: TopologyStarterCatalog = {
+  agents: [
+    ...SHARED_UNIVERSAL_AGENTS,
+    { ...FULLSTACK_AGENT, description: `${FULLSTACK_AGENT.description} (if monorepo or full-stack)`, conditional: true },
+    { ...FRONTEND_AGENT, description: `${FRONTEND_AGENT.description} (if the repo has frontend UI)`, conditional: true },
+    { ...BACKEND_AGENT, description: `${BACKEND_AGENT.description} (if the repo has backend services)`, conditional: true },
+    { ...API_DESIGNER_CORE, description: `${API_DESIGNER_CORE.description} (when API surface is large)`, conditional: true },
+    DESIGN_BRIDGE_AGENT,
+    PERFORMANCE_ENGINEER,
+  ],
+  skills: [
+    ...SHARED_UNIVERSAL_SKILLS,
+    ...BACKEND_UNIVERSAL_SKILLS.map((item) => ({
+      ...item,
+      description: `${item.description} (when backend, core logic, or auth/security workflows apply)`,
+      conditional: true,
+    })),
+    ...FRONTEND_UNIVERSAL_SKILLS.map((item) => ({
+      ...item,
+      description: `${item.description} (when the repo has frontend UI)`,
+      conditional: true,
+    })),
+    ...FRONTEND_CONDITIONAL_SKILLS,
+    ...BACKEND_CONDITIONAL_SKILLS,
+  ],
 };
 
 function renderCatalogGroup(label: string, items: readonly StarterCatalogItem[]): string[] {
@@ -407,5 +480,17 @@ export function renderStarterCatalog(topology: Topology): string {
     ...renderCatalogGroup("Agents", catalog.agents),
     "",
     ...renderCatalogGroup("Skills", catalog.skills),
+  ].join("\n");
+}
+
+/** Topology-agnostic starter catalog for Existing Project mode. */
+export function renderExistingProjectCatalog(): string {
+  return [
+    "### Recommended Default & Candidate Agents and Skills",
+    "Use these topology-agnostic defaults alongside repository-specific rules, hooks, and any other items the codebase justifies. Propose **Universal defaults** unless equivalent coverage already exists in the repository, and propose **Optional / stack-conditional** items only when the detected structure or stack matches them. Never add any candidate silently: present each candidate (or delegated group) with its evidence and let me accept, revise, or decline it. When writing each confirmed item, make its file self-contained in the target format above (inline needed checklists or steps instead of referencing external helper files, and omit another coding agent's tool or model fields).",
+    "",
+    ...renderCatalogGroup("Agents", EXISTING_PROJECT_CATALOG.agents),
+    "",
+    ...renderCatalogGroup("Skills", EXISTING_PROJECT_CATALOG.skills),
   ].join("\n");
 }

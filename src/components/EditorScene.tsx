@@ -21,7 +21,7 @@ import { highlightMarkdownLine, parseStartScene, type MarkdownLineKind, type Mar
 import { groupTargetFiles, sortForExplorer } from "@/lib/target-files";
 import { buildStartTemplate } from "@/templates/start";
 import { Button } from "./ui/button";
-import { usePrefersReducedMotion, useSceneClock } from "./useSceneClock";
+import { usePrefersReducedMotion, useSceneActive, useSceneClock } from "./useSceneClock";
 
 const START_FILE = "START.md";
 const PROJECT = "your-project";
@@ -118,14 +118,15 @@ interface EditorSceneProps {
 export function EditorScene({ variant = "hero" }: EditorSceneProps) {
   const reduced = usePrefersReducedMotion();
   const [paused, setPaused] = useState(false);
+  const winRef = useRef<HTMLDivElement>(null);
   const motion = variant === "hero" && !reduced;
-  const t = useSceneClock(TIMELINE, motion && !paused);
+  const active = useSceneActive(winRef, motion);
+  const t = useSceneClock(TIMELINE, motion && !paused && active);
   const frame = motion ? sceneFrameAt(t, TIMELINE) : RESTING;
   /** Enter animations only play once the loop runs, never on the first (server-rendered) frame. */
   const animated = motion && t >= 0;
   const layout = LAYOUT[variant];
 
-  const winRef = useRef<HTMLDivElement>(null);
   const promptLineRef = useRef<HTMLDivElement>(null);
   const convoRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLParagraphElement>(null);
@@ -135,10 +136,15 @@ export function EditorScene({ variant = "hero" }: EditorSceneProps) {
   const fieldTop = useRef<number | null>(null);
   const wasSent = useRef(frame.sent);
 
-  // Remember where the typed prompt sits, so the sent message can fly up from there.
+  // Remember where the typed prompt sits (captured on first typed char and refreshed on press),
+  // so the sent message can fly up from there without reading layout on every keystroke.
   useLayoutEffect(() => {
-    if (frame.typed > 0 && fieldRef.current) fieldTop.current = fieldRef.current.getBoundingClientRect().top;
-  }, [frame.typed]);
+    if (frame.typed > 0 && (fieldTop.current === null || frame.send === "pressed") && fieldRef.current) {
+      fieldTop.current = fieldRef.current.getBoundingClientRect().top;
+    } else if (!frame.sent && frame.typed === 0) {
+      fieldTop.current = null;
+    }
+  }, [frame.typed, frame.send, frame.sent]);
 
   // Sent: the message leaves the input and settles at the top of the conversation (FLIP).
   useLayoutEffect(() => {

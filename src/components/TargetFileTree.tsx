@@ -2,7 +2,7 @@ import { GATEKEEPER_TARGET_FILES } from "@/lib/gatekeeper-prompt";
 import { groupTargetFiles, type TargetFileEntry } from "@/lib/target-files";
 
 const FILE_GROUPS = groupTargetFiles(GATEKEEPER_TARGET_FILES);
-const ROW = "px-3.5 py-[3px]";
+const ROW = "px-3 py-[3px] @sm:px-3.5";
 
 /** The target files as a nested list: root files first, then each folder with its files indented. */
 export function TargetFileTree({
@@ -12,7 +12,7 @@ export function TargetFileTree({
   nestedClassName?: string;
 }) {
   return (
-    <ul className="py-2 text-[13px]/5">
+    <ul className="py-2 text-[12px]/4.5 @sm:text-[13px]/5">
       {FILE_GROUPS.map((group) =>
         group.folder === null ? (
           group.files.map((file) => <FileRow key={file.path} file={file} />)
@@ -35,8 +35,8 @@ export function TargetFileTree({
 
 function FileRow({ file, nested = false }: { file: TargetFileEntry; nested?: boolean }) {
   return (
-    <li className={ROW}>
-      <code className={`whitespace-nowrap ${nested ? "pl-4" : ""}`}>{file.name}</code>
+    <li className={`${ROW} min-w-0`}>
+      <code className={`block truncate ${nested ? "pl-3 @sm:pl-4" : ""}`}>{file.name}</code>
     </li>
   );
 }

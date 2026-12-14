@@ -26,20 +26,22 @@ const MAIN_NAV: readonly { label: string; href: string; className?: string }[] =
 export function SiteHeader() {
   return (
     <header className="site-header relative z-10 text-hero-fg">
-      {/* Brand left, nav centred, theme toggle and GitHub right. Phones drop the nav: both links lead just below the hero,
-          whose "Start setup" button and the footer cover them. Not sticky: nothing to cover anchors or focus. */}
+      {/* Brand left, nav centred, theme toggle and GitHub right. Phones drop the nav and shorten
+          the GitHub chip to "Star" (keeping the full accessible name); between sm and lg the middle
+          track takes the remaining space so the right cluster never crowds it. Not sticky: nothing
+          to cover anchors or focus. */}
       <div
-        className={`${pageWrap} grid h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:h-16 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-6`}
+        className={`${pageWrap} grid h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:h-16 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-3 md:gap-6 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]`}
       >
-        <p className="inline-flex min-w-0 items-center gap-2.5 justify-self-start text-base/5 font-semibold tracking-[-0.01em]">
+        <p className="inline-flex min-w-0 items-center gap-2 justify-self-start text-[15px]/5 font-semibold tracking-[-0.01em] sm:gap-2.5 sm:text-base/5">
           <BrandMark />
-          Before_Agents
+          <span className="truncate">Before_Agents</span>
         </p>
-        <nav aria-label="Main" className="hidden sm:block">
+        <nav aria-label="Main" className="hidden justify-self-center sm:block">
           <ul className="flex items-center gap-1">
             {MAIN_NAV.map((link) => (
               <li key={link.label} className={link.className}>
-                <Button asChild variant="heroGhost" size="sm" className="block px-3 py-1.5">
+                <Button asChild variant="heroGhost" size="sm" className="block px-2.5 py-1.5 md:px-3">
                   <a href={link.href}>{link.label}</a>
                 </Button>
               </li>
@@ -52,11 +54,13 @@ export function SiteHeader() {
             asChild
             variant="heroChip"
             size="raw"
-            className="h-8.5 pr-3 pl-2.5 text-sm sm:h-9 sm:pr-3.5 sm:pl-3"
+            className="h-8.5 px-2.5 text-sm sm:h-9 sm:pr-3.5 sm:pl-3"
           >
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
               <GitHubMark />
-              Star on GitHub
+              <span>
+                Star <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">on GitHub</span>
+              </span>
               <Star aria-hidden="true" className="hidden size-4 shrink-0 text-grad-a md:block" strokeWidth={2} />
               <span className="sr-only"> (opens in a new tab)</span>
             </a>

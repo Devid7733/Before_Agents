@@ -8,11 +8,14 @@ import {
   AGENT_MODES,
   DEFAULT_PROMPT_OPTIONS,
   EMPTY_NOTES_TEXT,
+  EXISTING_PROJECT_STEPS,
   formatCharacterCount,
   normalizeNotes,
   PASTE_TARGET_OPTIONS,
   PASTE_TARGET_STEPS,
   PASTE_TARGETS,
+  PROJECT_MODE_LABELS,
+  PROJECT_MODES,
   TOPOLOGIES,
   TOPOLOGY_LABELS,
   validateProjectNotes,
@@ -23,6 +26,7 @@ import {
 import { copyText, downloadTextFile, selectElementText } from "@/lib/export";
 import { COPIED_FEEDBACK_MS, copyStatus, downloadStatus, type ExportStatus } from "@/lib/export-status";
 import { buildGatekeeperPrompt, GATEKEEPER_FILENAME } from "@/lib/gatekeeper-prompt";
+import { AGENT_MODE_HELP } from "@/lib/harness-targets";
 import { splitInlineCode } from "@/lib/inline-code";
 import { formatSetupChoices, setupSummary } from "@/lib/setup-summary";
 import { FAQ_SECTION_ID, HOW_IT_WORKS_SECTION_ID, samePageSectionId, SETUP_SECTION_ID } from "@/lib/site-paths";
@@ -90,6 +94,18 @@ const PASTE_TARGET_LEDES: Record<PasteTarget, string> = {
   chatbot: "Paste it into an AI chat, new or already discussing the project.",
   "coding-agent": "Paste it as the first message to your coding agent, in your repository.",
 };
+
+const EXISTING_TARGET_DESCRIPTIONS: Record<PasteTarget, string> = {
+  chatbot: "Share redacted excerpts and receive files or patches to apply yourself.",
+  "coding-agent": "Your agent inspects the repository and applies only approved changes.",
+};
+
+function promptIntroduction(options: PromptOptions) {
+  if (options.projectMode === "new") return PASTE_TARGET_LEDES[options.pasteTarget];
+  return options.pasteTarget === "coding-agent"
+    ? "Paste it into your coding agent in the existing repository to review your harness."
+    : "Paste it into an AI chat to prepare harness files and patches for your existing project.";
+}
 
 /** Two-step flow (docs/FLOWS.md Flow 1): set up, then generate and view the prompt. */
 export function Configurator() {
@@ -263,7 +279,7 @@ export function Configurator() {
   const generate = () => {
     if (isGenerating) return;
     setIsGenerating(true);
-    const pasteTarget = options.pasteTarget;
+    const introduction = promptIntroduction(options);
     const toastId = toast.loading(`Generating ${GATEKEEPER_FILENAME}...`, {
       description: "Tailoring setup instructions to your choices.",
     });
@@ -277,7 +293,7 @@ export function Configurator() {
       goTo("prompt");
       toast.success(`${GATEKEEPER_FILENAME} is ready`, {
         id: toastId,
-        description: PASTE_TARGET_LEDES[pasteTarget],
+        description: introduction,
       });
     }, GENERATE_DELAY_MS);
   };
@@ -337,6 +353,7 @@ function SetupView({ formRef, options, isGenerating, onChange, onGenerate }: Set
   const headingId = useId();
   const notesId = useId();
   const summary = setupSummary(options);
+  const existing = options.projectMode === "existing";
   const notesValidation = validateProjectNotes(options.projectNotes);
   const overLimit = notesValidation.isOverLimit;
   const countId = `${notesId}-count`;
@@ -366,8 +383,7 @@ function SetupView({ formRef, options, isGenerating, onChange, onGenerate }: Set
               </h2>
             </CardTitle>
             <CardDescription className="sm:text-[15px]/[22px]">
-              Pick your project structure, agent setup, and where you&apos;ll paste the prompt. You can change these
-              afterwards.
+              Choose a project mode, agent setup and where you&apos;ll paste the prompt. You can change these afterwards.
             </CardDescription>
           </CardHeader>
 
@@ -382,15 +398,30 @@ function SetupView({ formRef, options, isGenerating, onChange, onGenerate }: Set
           >
             <div className="flex min-w-0 flex-col gap-7 p-4 sm:p-8">
               <OptionGroup
-                legend="Project structure"
-                name="topology"
-                options={TOPOLOGIES}
-                labels={TOPOLOGY_LABELS}
-                icons={TOPOLOGY_ICONS}
-                columns="sm:grid-cols-3"
-                value={options.topology}
-                onChange={(v) => onChange("topology", v)}
+                legend="Project mode"
+                name="projectMode"
+                options={PROJECT_MODES}
+                labels={PROJECT_MODE_LABELS}
+                descriptions={{
+                  new: "Plan specs and setup from scratch.",
+                  existing: "Set up or update an agent harness.",
+                }}
+                columns="sm:grid-cols-2"
+                value={options.projectMode}
+                onChange={(v) => onChange("projectMode", v)}
               />
+              {!existing && (
+                <OptionGroup
+                  legend="Project structure"
+                  name="topology"
+                  options={TOPOLOGIES}
+                  labels={TOPOLOGY_LABELS}
+                  icons={TOPOLOGY_ICONS}
+                  columns="sm:grid-cols-3"
+                  value={options.topology}
+                  onChange={(v) => onChange("topology", v)}
+                />
+              )}
               <OptionGroup
                 legend="Target agent setup"
                 name="agentMode"
@@ -400,6 +431,7 @@ function SetupView({ formRef, options, isGenerating, onChange, onGenerate }: Set
                 badges={AGENT_MODE_BADGES}
                 badgeIcons={AGENT_MODE_BADGE_ICONS}
                 badgeTones={AGENT_MODE_BADGE_TONES}
+                helps={AGENT_MODE_HELP}
                 columns="sm:grid-cols-2 lg:grid-cols-1"
                 value={options.agentMode}
                 onChange={(v) => onChange("agentMode", v)}
@@ -409,7 +441,7 @@ function SetupView({ formRef, options, isGenerating, onChange, onGenerate }: Set
                 name="pasteTarget"
                 options={PASTE_TARGETS}
                 labels={PASTE_TARGET_LABELS}
-                descriptions={PASTE_TARGET_DESCRIPTIONS}
+                descriptions={existing ? EXISTING_TARGET_DESCRIPTIONS : PASTE_TARGET_DESCRIPTIONS}
                 badges={PASTE_TARGET_BADGES}
                 badgeTones={PASTE_TARGET_BADGE_TONES}
                 icons={PASTE_TARGET_ICONS}
@@ -432,7 +464,11 @@ function SetupView({ formRef, options, isGenerating, onChange, onGenerate }: Set
                     rows={8}
                     value={options.projectNotes}
                     onChange={(e) => onChange("projectNotes", e.target.value)}
-                    placeholder="Anything the gatekeeper should know up front: goals, constraints, existing decisions."
+                    placeholder={
+                      existing
+                        ? "Which workspace, conventions or workflows should the harness cover?"
+                        : "Anything the gatekeeper should know up front: goals, constraints, existing decisions."
+                    }
                     // 8 rows from sm; shorter on phones so Generate stays close (still resizable).
                     className="max-sm:h-32"
                   />
@@ -462,6 +498,14 @@ function SetupView({ formRef, options, isGenerating, onChange, onGenerate }: Set
                   <h3 className={asideHeading}>Your setup</h3>
                   <p className="mt-1.5 text-[15px]/[22px] text-foreground">{formatSetupChoices(summary)}</p>
                   <p className="mt-0.5 text-[13.5px]/5 text-foreground/70">Project notes: {summary.notes}</p>
+                  {existing && (
+                    <p className="mt-3 text-sm text-foreground/80">
+                      {options.pasteTarget === "coding-agent"
+                        ? "Your coding agent detects the project structure after you paste the prompt."
+                        : "AI chat infers the project structure from the context you share."}{" "}
+                      Review rules, skills, agents and hooks before approval. The setup blueprint is optional.
+                    </p>
+                  )}
                 </div>
 
                 <Button
@@ -547,6 +591,8 @@ function PromptView({ options, prompt, promptHeroRef, promptRef, onBack }: Promp
   const copied = status?.kind === "copied";
   const hasNotes = normalizeNotes(options.projectNotes) !== "";
   const agent = AGENT_MODE_OPTIONS[options.agentMode];
+  const existing = options.projectMode === "existing";
+  const nextSteps = existing ? EXISTING_PROJECT_STEPS : PASTE_TARGET_STEPS;
 
   return (
     <>
@@ -565,12 +611,12 @@ function PromptView({ options, prompt, promptHeroRef, promptRef, onBack }: Promp
           </Button>
           <h1 id={titleId} className="text-headline font-bold break-words text-hero-fg sm:text-title">
             Your{" "}
-            <code className="text-gradient font-mono text-[0.82em] font-semibold tracking-[-0.01em]">
+            <code className="text-gradient font-mono text-[clamp(1.125rem,5.2vw,1.625rem)] font-semibold tracking-[-0.01em] sm:text-[0.82em]">
               {GATEKEEPER_FILENAME}
             </code>{" "}
             is ready
           </h1>
-          <p className="text-[15px]/[23px] text-hero-lede sm:text-[17px]/[26px]">{PASTE_TARGET_LEDES[options.pasteTarget]}</p>
+          <p className="text-[15px]/[23px] text-hero-lede sm:text-[17px]/[26px]">{promptIntroduction(options)}</p>
         </div>
       </div>
 
@@ -587,8 +633,12 @@ function PromptView({ options, prompt, promptHeroRef, promptRef, onBack }: Promp
             </h2>
             <dl className="grid gap-2.5 text-sm sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-1">
               <div>
+                <dt className="text-[13px]/[18px] text-foreground/70">Project mode</dt>
+                <dd>{PROJECT_MODE_LABELS[options.projectMode]}</dd>
+              </div>
+              <div>
                 <dt className="text-[13px]/[18px] text-foreground/70">Project structure</dt>
-                <dd>{TOPOLOGY_LABELS[options.topology]}</dd>
+                <dd>{existing ? "Automatic detection" : TOPOLOGY_LABELS[options.topology]}</dd>
               </div>
               <div>
                 <dt className="text-[13px]/[18px] text-foreground/70">Target agent setup</dt>
@@ -667,7 +717,7 @@ function PromptView({ options, prompt, promptHeroRef, promptRef, onBack }: Promp
               What happens next
             </h2>
             <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm text-foreground/80 marker:font-mono marker:font-semibold marker:text-accent">
-              {PASTE_TARGET_STEPS[options.pasteTarget].map((step) => (
+              {nextSteps[options.pasteTarget].map((step) => (
                 <li key={step}>
                   {splitInlineCode(step).map((segment, i) =>
                     segment.code ? (

@@ -47,9 +47,8 @@ export function Hero() {
           <span className="block text-hero-fg">before your agent writes code.</span>
         </h1>
         <p className="mx-auto mt-3.5 max-w-[40rem] text-[15px]/[23px] text-hero-lede sm:mt-5 sm:text-lg/7">
-          Generate a setup prompt to paste into any AI chat or coding agent. It interviews you to fill every gap, then
-          outputs your project specs and <code className={inlineCode}>START.md</code> so your agent builds from a clear
-          plan instead of guessing.
+          Generate a setup prompt to paste into any AI chat or coding agent. Answer questions to create new project specs and{" "}
+          <code className={inlineCode}>START.md</code>, or set up rules, skills, agents and hooks in an existing repo.
         </p>
         <Button asChild variant="hero" size="hero" className="mt-5.5 sm:mt-8">
           <a href={`#${SETUP_SECTION_ID}`}>

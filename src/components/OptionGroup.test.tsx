@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -212,6 +212,85 @@ describe("OptionGroup", () => {
         expect(label("Plain").querySelector("svg")).toBeNull();
         expect(label("Multi-Agent").querySelector("svg")).toBeNull();
       });
+    });
+  });
+
+  describe("inline help disclosures", () => {
+    it("toggles FAQ-style animated overview and setup outside the radio label without changing selection", async () => {
+      const onChange = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <OptionGroup
+          legend="Target agent setup"
+          name="agent"
+          options={OPTIONS}
+          labels={LABELS}
+          helps={{
+            a: {
+              overview: "Shares skills across tools.",
+              setup: "`AGENTS.md` and `.agents/skills/`.",
+              note: "Keeps rules tool-native.",
+            },
+          }}
+          value="b"
+          onChange={onChange}
+        />,
+      );
+
+      const helpBtn = screen.getByRole("button", { name: "About Multi-Agent" });
+      expect(helpBtn.closest("label")).toBeNull();
+      expect(helpBtn.getAttribute("aria-expanded")).toBe("false");
+      expect(helpBtn.getAttribute("data-state")).toBe("closed");
+      expect(screen.queryByRole("button", { name: "About Solo" })).toBeNull();
+      expect(screen.queryByText("Shares skills across tools.")).toBeNull();
+
+      await user.click(helpBtn);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(screen.getByRole("radio", { name: "Solo" }).getAttribute("aria-checked")).toBe("true");
+      expect(helpBtn.getAttribute("aria-expanded")).toBe("true");
+      expect(helpBtn.getAttribute("data-state")).toBe("open");
+      const panelId = helpBtn.getAttribute("aria-controls")!;
+      const panel = document.getElementById(panelId)!;
+      expect(panel.getAttribute("data-state")).toBe("open");
+      expect(panel.className).toContain("data-[state=open]:animate-accordion-down");
+      expect(panel.className).toContain("data-[state=closed]:animate-accordion-up");
+      expect(panel.className).toContain("overflow-hidden");
+      expect(panel.textContent).toContain("Shares skills across tools.");
+      expect(panel.textContent).toContain("Keeps rules tool-native.");
+      expect(panel.querySelector("code")?.textContent).toBe("AGENTS.md");
+
+      await user.click(helpBtn);
+      expect(helpBtn.getAttribute("aria-expanded")).toBe("false");
+      expect(helpBtn.getAttribute("data-state")).toBe("closed");
+      expect(screen.queryByText("Shares skills across tools.")).toBeNull();
+    });
+
+    it("keeps arrow-key radio navigation working alongside accordion triggers", async () => {
+      const onChange = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <OptionGroup
+          legend="Target agent setup"
+          name="agent"
+          options={OPTIONS}
+          labels={LABELS}
+          helps={{
+            a: { overview: "A", setup: "`AGENTS.md`" },
+            b: { overview: "B", setup: "`CLAUDE.md`" },
+          }}
+          value="a"
+          onChange={onChange}
+        />,
+      );
+
+      const firstRadio = screen.getByRole("radio", { name: "Multi-Agent" });
+      const secondRadio = screen.getByRole("radio", { name: "Solo" });
+      await user.click(firstRadio);
+      // Radix moves focus on a timer and selects the focused radio while the arrow is down.
+      await user.keyboard("{ArrowRight>}");
+      await waitFor(() => expect(document.activeElement).toBe(secondRadio));
+      await user.keyboard("{/ArrowRight}");
+      expect(onChange).toHaveBeenCalledWith("b");
     });
   });
 
