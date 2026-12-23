@@ -2,6 +2,7 @@ import { TOPOLOGY_LABELS } from "@/lib/config";
 import { ARTIFACT_KIND_INFO, ARTIFACT_KINDS, renderTargetFormats, renderTargetTable } from "@/lib/harness-targets";
 import { AGENT_NAMES, HARNESS_FILES, LOCAL_IGNORES, MACHINE_STEPS, TOPOLOGY_DIRS } from "./harness";
 import { code, joinNames, md } from "./md";
+import { WORKFLOW_RULE, workflowEntry } from "./spec-driven-dev";
 import type { TemplateOptions } from "./types";
 
 export function buildStartTemplate({ topology, agentMode }: TemplateOptions): string {
@@ -27,6 +28,7 @@ export function buildStartTemplate({ topology, agentMode }: TemplateOptions): st
     "## Step 1: Read Specs & Harness Blueprint",
     "- Read `docs/AGENTS_SETUP.md` and `docs/ARCHITECTURE.md` first, then review `docs/PRD.md`, `docs/FLOWS.md`, `docs/SCHEMA.md`, and `docs/PLAN.md`.",
     "- Note the locked tech stack, folder conventions, and verification commands defined in `docs/ARCHITECTURE.md`.",
+    "- Before writing, check the required skill row and four sources in `docs/AGENTS_SETUP.md` §6. Stop and report any missing source, conflict or unsafe path. Preserve existing files and directories.",
     "",
     "## Step 2: Set Up the Base Harness",
     "Using `docs/AGENTS_SETUP.md`:",
@@ -35,7 +37,7 @@ export function buildStartTemplate({ topology, agentMode }: TemplateOptions): st
       ? `- Create \`.gitignore\` with build/dependency ignores and local override exclusions (${ignores.map(code).join(", ")}).`
       : "- Create `.gitignore` with build and dependency ignores.",
     hasSkillsLink &&
-      "- Link `.claude/skills` to `../.agents/skills` via a relative symlink (verify Git mode `120000` where supported), or copy it with an `fs.cpSync` fallback when symlinks are unavailable.",
+      "- Link `.claude/skills` to `../.agents/skills` via a relative symlink (verify Git mode `120000` where supported), and get explicit approval for any fallback.",
     "",
     "## Step 3: Analyze the Specs & Confirm the Harness Inventory",
     "Read the Harness Inventory in `docs/AGENTS_SETUP.md`, then check it against the specs, one kind at a time:",
@@ -46,8 +48,8 @@ export function buildStartTemplate({ topology, agentMode }: TemplateOptions): st
     "- Each item you will create must have a name, when it applies, and a cited source section. Skip kinds listed under \"Considered, not needed\".",
     "- If the specs justify an item the inventory lacks, do NOT create it. List it as a proposed addition in the Step 6 summary.",
     "",
-    "## Step 4: Create Each Inventory Item as Its Own File",
-    "Write one file per item at these paths (`<name>` is the item's name). Never merge items into `AGENTS.md` or into one combined Markdown file:",
+    "## Step 4: Install the Inventory",
+    "Create each native entry point at these paths (`<name>` is the item's name). Never merge items into `AGENTS.md` or into one combined Markdown file:",
     "",
     renderTargetTable(agentMode),
     "",
@@ -55,6 +57,9 @@ export function buildStartTemplate({ topology, agentMode }: TemplateOptions): st
     renderTargetFormats(agentMode),
     "",
     "- Write each item's content from its cited spec section, not generic boilerplate.",
+    "- Copy all four §6 bodies verbatim to their labelled paths without the outer fences. Keep placeholders intact.",
+    `- Add this rule to the boundaries in \`AGENTS.md\` — ${WORKFLOW_RULE}`,
+    `- For this skill, index only ${code(workflowEntry(agentMode))}.`,
     "- For hooks, add the event entry to the config file and put the command in its own script; keep commands fast and non-interactive.",
     multiTool &&
       "- Write each rule, agent, and hook once per coding agent, using that agent's own tool and matcher names; skills are shared.",
@@ -69,16 +74,11 @@ export function buildStartTemplate({ topology, agentMode }: TemplateOptions): st
     "## Step 6: Run Sanity Checks & Pause for Review",
     `- Run the baseline verification commands from \`docs/ARCHITECTURE.md\`${hasSkillsLink ? " and verify `.claude/skills` linking/syncing" : ""}.`,
     "- Validate every harness file: JSON and TOML parse, frontmatter has the required fields, each path matches §5 of `docs/AGENTS_SETUP.md`, and each hook script runs once by hand without error.",
+    "- For `spec-driven-dev`, verify all four bodies and relative links against §6. Check the rule and single index entry.",
     machineSteps.length > 0
       ? `- Note any one-time machine-level steps outside the repo: ${machineSteps.join("; ")}.`
       : "- Note any one-time machine-level steps outside the repo.",
     "- **Stop here and report a concise summary**: a table of created harness items (kind, name, source, files), other created files, proposed inventory additions, and any blockers, so the user can review before starting Milestone 1 in `docs/PLAN.md`.",
-    "",
-    "---",
-    "",
-    "## Step 7 (After User Approval): Execute `docs/PLAN.md`",
-    "Once the user approves the setup:",
-    "- Read `docs/PLAN.md` and build one small, testable vertical slice at a time.",
-    "- Reference `docs/PRD.md`, `docs/FLOWS.md`, `docs/SCHEMA.md`, and `docs/ARCHITECTURE.md` as needed for each slice.",
+    "- Wait for a development request. Setup approval alone never authorizes implementation.",
   );
 }

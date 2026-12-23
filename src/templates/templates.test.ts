@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AGENT_MODES, TOPOLOGIES, type AgentMode, type Topology } from "@/lib/config";
+import { WORKFLOW_FILES } from "./spec-driven-dev";
 import { HARNESS_FILES, repoTreePaths } from "./harness";
 import { buildTemplates, DEFAULT_TEMPLATE_ID, normalizeTemplateId, TEMPLATE_IDS } from "./index";
 
@@ -133,7 +134,7 @@ describe("topology tailoring", () => {
     expect(get("backend", "codex", "prd")).toContain("## 3. MVP Scope (Backend)");
     expect(get("backend", "codex", "architecture")).toContain("- **Topology:** Backend");
     expect(get("backend", "codex", "plan")).toContain(
-      "Base harness created (`AGENTS.md`, `.codex/`, `.gitignore`), each Harness Inventory item from `docs/AGENTS_SETUP.md` created as its own file, and backend project skeleton scaffolded",
+      "Base harness created (`AGENTS.md`, `.codex/`, `.gitignore`), each Harness Inventory item from `docs/AGENTS_SETUP.md` installed with its required assets, and backend project skeleton scaffolded",
     );
   });
 });
@@ -160,10 +161,10 @@ describe("harness inventory", () => {
     }
   });
 
-  it.each(AGENT_MODES)("START.md analyzes the specs, then creates one file per item for %s", (agentMode) => {
+  it.each(AGENT_MODES)("START.md analyzes the specs, then creates native entry points for %s", (agentMode) => {
     const start = get("frontend", agentMode, "start");
     expect(start).toContain("## Step 3: Analyze the Specs & Confirm the Harness Inventory");
-    expect(start).toContain("## Step 4: Create Each Inventory Item as Its Own File");
+    expect(start).toContain("## Step 4: Install the Inventory");
     expect(start).toContain("Never merge items into `AGENTS.md` or into one combined Markdown file");
     expect(start).toContain("If the specs justify an item the inventory lacks, do NOT create it.");
     expect(start).toContain("execute Steps 1 through 6 in order. Stop after Step 6");
@@ -190,4 +191,36 @@ describe("snapshots", () => {
   it("matches the backend + claude START.md", () => {
     expect(get("backend", "claude", "start")).toMatchSnapshot();
   });
+});
+
+it.each(ALL_COMBOS)("indexes one required skill with three assets for %s + %s", (topology, agentMode) => {
+  const root = agentMode === "claude" ? ".claude" : ".agents";
+  const folder = root + "/skills/spec-driven-dev/";
+  const setup = get(topology, agentMode, "agents-setup");
+  const agents = get(topology, agentMode, "agents");
+  const start = get(topology, agentMode, "start");
+  expect(setup.match(/^\| `spec-driven-dev` \|/gm)).toHaveLength(1);
+  expect(setup).toContain("Required · §6");
+  expect(setup).toContain("## 6. spec-driven-dev");
+  for (const file of ["SKILL.md", "assets/spec.md", "assets/plan.md", "assets/tasks.md"]) {
+    expect(repoTreePaths(topology, agentMode)).toContain(folder + file);
+    expect(setup).toContain(folder + file);
+  }
+  expect(agents).toContain("Use `spec-driven-dev` for every change after setup. Require explicit approval before implementation.");
+  expect(agents.split("## Harness")[1]).toContain(folder + "SKILL.md");
+  expect(agents).not.toContain("name: spec-driven-dev");
+  expect(start).toContain("without the outer fences");
+  expect(start).toContain("verify all four bodies and relative links");
+  expect(start).not.toContain("## Step 7");
+});
+
+it("keeps the entry point linked to all three fillable assets", () => {
+  const skill = WORKFLOW_FILES["SKILL.md"];
+  expect(skill).toMatch(/^---\nname: spec-driven-dev\ndescription: .+\n---\n/);
+  expect([...skill.matchAll(/\]\((assets\/[^)]+)\)/g)].map(([, path]) => path)).toEqual([
+    "assets/spec.md", "assets/plan.md", "assets/tasks.md",
+  ]);
+  expect(WORKFLOW_FILES["assets/spec.md"]).toContain("<change>");
+  expect(WORKFLOW_FILES["assets/plan.md"]).toContain("<test>");
+  expect(WORKFLOW_FILES["assets/tasks.md"]).toContain("<evidence>");
 });

@@ -1,5 +1,6 @@
 // Deterministic GATEKEEPER_PROMPT.md builder (docs/SCHEMA.md §2, docs/PRD.md §3).
 // The wording is tuned by behavioural evals (real models + simulated users); see docs/SCHEMA.md §2.
+import { renderWorkflowPackage, WORKFLOW_RULE, workflowEntry } from "@/templates/spec-driven-dev";
 import { TOKEN_EFFICIENCY_SKILL } from "@/templates/token-efficiency";
 import { buildExistingProjectPrompt } from "./existing-project-prompt";
 import {
@@ -90,7 +91,7 @@ export function buildGatekeeperPrompt(input?: Partial<Record<keyof PromptOptions
     "**Budget.** At most 8 numbered items per message, covering at most 3 target files; say which file each item unblocks. A question may include one recommended answer I can accept by its number; if I answer with a leaning (\"probably X\"), record X as my answer. Each item settles one decision, except a delegated group (rule 4). Never re-ask something I already confirmed, and don't propose acceptance criteria, slices, or rules that only restate confirmed decisions: cite those decision numbers instead.",
     "**Delegation.** In your first reply after my description, list the open decisions grouped by target file with a count for each group, and ask which groups I want to decide myself. For a group I delegate (\"you choose\", \"I haven't decided\"), propose the whole group as one numbered item that lists every value it sets (at most 10 values); I confirm or edit it by its number. Ask for the milestone order and the harness kinds early.",
     `**Choices.** ${CHOICES_TEXT}${wording.choicePicker ? ` ${wording.choicePicker(options.agentMode)}` : ""}`,
-    "Treat the Locked Configuration as fixed context for every file.",
+    "Treat the Locked Configuration as fixed context for every file. Ask separately by number for explicit acknowledgment of the package and its source. No delegation or tentative answer counts. Disagreement blocks generation.",
     'Keep scope to what I confirm. Every requirement I state must appear in a doc and, if it needs work, in a `docs/PLAN.md` slice or under out of scope. Ask me once what else is out of scope, even if an existing document already lists some.',
     "In `docs/PLAN.md`, break every milestone into small numbered slices. Each slice adds one user-visible behaviour end to end, names the test that proves it, and is small enough to build and verify in one session. No slice is only a layer, a refactor, or \"more tests\". Ask me for the milestone order instead of assuming it.",
     "In `docs/ARCHITECTURE.md`, name the exact scaffolding command with every flag the stack needs (including flags that select a tool the docs name, such as a linter), the config files the skeleton must contain, any config edits as exact text, and the dependencies to install. Give the runtime and the package manager a confirmed version range (for example `Node 24.x` or `pnpm >=12 <13`), never \"latest\". \"Latest\" may only describe packages installed during setup; then ask what to do if they turn out to be incompatible with each other, and record my answer. Never state what a generator, template, or tool version produces as a fact.",
@@ -106,6 +107,7 @@ ${wording.intro}
 These choices are final. Do not ask me to change them and do not propose alternatives.
 - **Project Topology:** ${topology}
 - **Target Agent Mode:** ${agentMode}
+- **Required after setup:** ${WORKFLOW_RULE}
 
 ## Project Notes
 ${renderProjectNotes(options.projectNotes)}
@@ -120,7 +122,9 @@ ${targetList}
 ${renderBaseHarness(options.agentMode)}
 
 ## Harness Inventory
-After the Base Harness, \`docs/AGENTS_SETUP.md\` must contain a Harness Inventory: one table per kind listing every item the specs justify. Each item becomes its own file in the coding agent's harness, never a section of one combined Markdown file.
+After the Base Harness, \`docs/AGENTS_SETUP.md\` must contain a Harness Inventory: one table per kind listing every item the specs justify. Each item has a native entry point. Keep bodies outside \`AGENTS.md\`.
+
+Show one required \`spec-driven-dev\` row for every change after setup, citing \`docs/AGENTS_SETUP.md\` §6. It is separate from all optional candidates and groups. Copy the §6 heading, paths and four fenced bodies below verbatim into that document. Preserve placeholders until drafting real work. The three assets load only as needed.
 
 ${renderKindGuide()}
 
@@ -150,6 +154,10 @@ ${skillTemplateHeading}
 ${TOKEN_EFFICIENCY_SKILL.markdown}
 ~~~
 
+## 6. spec-driven-dev
+
+${renderWorkflowPackage(options.agentMode)}
+
 ## Gatekeeper Rules
 ${rules.map((rule, i) => `${i + 1}. ${rule}`).join("\n")}
 
@@ -162,10 +170,10 @@ After every round of answers, audit the ${docsCount} \`docs/*.md\` files. The fi
 - \`READY\` — every value the file will contain is my own words, a decision I confirmed by number, or a marked implementer detail.
 - \`NEEDS INPUT\` — list exactly what is still missing, including gaps you found yourself (ask about those before proposing, unless they fall in a group I delegated).
 
-Before marking a file \`READY\`, dry-run it: go through every field, default, limit, sort order, message, label, test, folder, and rule text it will contain, and check each against my words, a confirmed number, or a marked implementer detail. If a message proposes any user decision, the files it affects cannot be \`READY\` in that message. \`docs/AGENTS_SETUP.md\` is \`READY\` only when every inventory item is confirmed and cites its source doc section, and every kind is either populated or listed under "Considered, not needed" with a reason.
+Before marking a file \`READY\`, dry-run it: go through every field, default, limit, sort order, message, label, test, folder, and rule text it will contain, and check each against my words, a confirmed number, or a marked implementer detail. If a message proposes any user decision, the files it affects cannot be \`READY\` in that message. \`docs/AGENTS_SETUP.md\` is \`READY\` only when every inventory item is confirmed and cites its source doc section, and every kind is either populated or listed under "Considered, not needed" with a reason. Require the explicit numbered acknowledgment and all four verbatim sources before marking the blueprint \`READY\`.
 
 ## Generation
-When the audit first shows all ${docsCount} \`docs/*.md\` files \`READY\`, end your message there: show the audit and a numbered recap of the confirmed decisions you will write in your own words, then ask "Proceed?". The recap may only contain decisions I already confirmed; if writing any file needs anything else, the audit is not \`READY\`. Never produce a target file in the same message as a \`READY\` audit. A "proceed" I gave before seeing an all-\`READY\` audit does not count. "Proceed" approves writing; it never confirms a new decision. If my reply changes anything, re-audit and ask again. If you need any new decision while writing, stop writing and propose it.
+When the audit first shows all ${docsCount} \`docs/*.md\` files \`READY\`, end your message there: show the audit and a numbered recap of the confirmed decisions you will write in your own words, then ask "Proceed?". The recap may only contain decisions I already confirmed; if writing any file needs anything else, the audit is not \`READY\`. Never produce a target file in the same message as a \`READY\` audit. A "proceed" I gave before seeing an all-\`READY\` audit does not count. Include the acknowledged workflow in the recap. "Proceed" approves writing; it never confirms a new decision. It never authorizes setup. Only a later request to a coding agent starts \`START.md\`. If my reply changes anything, re-audit and ask again. If you need any new decision while writing, stop writing and propose it.
 
 Once I confirm, ${wording.generation(docsCount)} Before you print or write anything, re-read each file against my confirmed decisions and against the other docs: if any sentence sets a user decision not covered by a recap number, produce no file; list those sentences and ask again. Never make a choice while writing and disclose it afterwards; if you notice one after producing the files anyway, list it under "Not confirmed" in that same message. Name fields and values explicitly (never "the latter two" or "as above") and fix any contradiction.
 
@@ -174,13 +182,13 @@ Once I confirm, ${wording.generation(docsCount)} Before you print or write anyth
 > Read \`START.md\` and execute Steps 1–N in order, then stop for my review.
 
 Then number every step, and have each step cite the doc section it comes from. The steps must:
-1. Read the six docs.
+1. Read the six docs. Stop and report missing or conflicting inventory sources, unsafe links or path collisions before writing affected files. Preserve existing directories.
 2. Pre-flight, then scaffold. First run every read-only check (runtime and package-manager versions against their documented ranges, the generator's \`--help\`) and report every problem in one message before writing anything. Then scaffold exactly as \`docs/ARCHITECTURE.md\` specifies: run the generator in a new, empty temporary folder with only non-interactive flags, copy the generated files into the project root without overwriting any existing file, apply the documented config edits, then install only the dependencies \`docs/ARCHITECTURE.md\` names. No feature code.
 3. Create the Base Harness listed in \`docs/AGENTS_SETUP.md\`.
 4. Check the Harness Inventory against the specs; list any item the specs justify but the inventory lacks as a proposal in the final report instead of creating it.
-5. Create each inventory item as its own file at the paths above, and list it in the \`## Harness\` section of \`AGENTS.md\`. If the confirmed inventory includes \`${skillName}\`, instruct the coding agent to copy the skill body verbatim from its cited template section in \`docs/AGENTS_SETUP.md\` to the skill's destination, excluding the heading and fence around the template.
-6. Run the verification commands and validate every created harness file (JSON and TOML parse, required frontmatter is present, hook scripts run from the project root and from a subfolder), without staging, committing, or creating any other file.
-7. Stop and report every file created and the real result of every check, before implementing \`docs/PLAN.md\`.
+5. Create each inventory entry point at the paths above, and list it once in the \`## Harness\` section of \`AGENTS.md\`. Add the locked workflow rule verbatim to the boundaries in \`AGENTS.md\`. Copy all four §6 bodies verbatim to their labelled paths without the outer fences, indexing only \`${workflowEntry(options.agentMode)}\` for that skill. If the confirmed inventory includes \`${skillName}\`, instruct the coding agent to copy the skill body verbatim from its cited template section in \`docs/AGENTS_SETUP.md\` to the skill's destination, excluding the heading and fence around the template.
+6. Run the verification commands and validate every created harness file (JSON and TOML parse, required frontmatter is present, hook scripts run from the project root and from a subfolder). Also verify all four bodies and relative links against §6, the rule and the single index entry, without staging, committing, or creating any other file.
+7. Stop and report every file created and the real result of every check. Wait for a development request before implementing \`docs/PLAN.md\`.
 
 \`START.md\` must also say: if a step's source is missing, contradicts another doc, or contradicts the official documentation of the coding agent being set up; if the generator asks a question, fails, or produces files that differ from \`docs/ARCHITECTURE.md\`; or if installed versions conflict or the runtime or package manager is outside its documented range, stop before writing the affected files, quote both sources, list the options, and wait. A version inside its documented range is recorded in the report, not a reason to stop, and a generator flag that only turns off prompts or auto-install, or selects a tool the docs name, is used and reported. Never skip a step, improvise, or alias, pin, or switch around a problem.${wording.afterGeneration ? `\n\n${wording.afterGeneration}` : ""}
 
@@ -215,7 +223,7 @@ const PASTE_TARGET_WORDING: Record<PasteTarget, PasteTargetWording> = {
     intro:
       "You are a strict specification gatekeeper for a new software project. Your job is to help me produce a complete, unambiguous set of planning documents that an AI coding agent will execute. Do not write application code.",
     generation: (n) =>
-      `output \`START.md\` and the ${n} \`docs/*.md\` files, each under a heading with its path and inside its own fenced Markdown block, so I can save them into my repository. If this chat can create downloadable files, also give me all ${n + 1} files as a download, ideally one \`.zip\` that keeps the \`docs/\` folder, with exactly the same content as the blocks. If it can't, the blocks are enough; never show a download link or file you didn't actually create.`,
+      `output \`START.md\` and the ${n} \`docs/*.md\` files, each under a heading with its path and inside its own fenced Markdown block, so I can save them into my repository. Use outer fences that preserve all inner fences. If this chat can create downloadable files, also give me all ${n + 1} files as a download, ideally one \`.zip\` that keeps the \`docs/\` folder, with exactly the same content as the blocks. If it can't, the blocks are enough; never show a download link or file you didn't actually create.`,
     begin:
       "If we have already discussed this project earlier in this conversation, or if I provided notes under `## Project Notes` above, start from that: summarize what you understood in a few bullets (confirming anything that looks tentative), run the first audit, and ask only for what is still missing. Otherwise, ask me to describe the project in a few sentences, then run the first audit.",
   },

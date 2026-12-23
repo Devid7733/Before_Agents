@@ -14,6 +14,7 @@ Tell your coding agent (Claude Code):
 ## Step 1: Read Specs & Harness Blueprint
 - Read \`docs/AGENTS_SETUP.md\` and \`docs/ARCHITECTURE.md\` first, then review \`docs/PRD.md\`, \`docs/FLOWS.md\`, \`docs/SCHEMA.md\`, and \`docs/PLAN.md\`.
 - Note the locked tech stack, folder conventions, and verification commands defined in \`docs/ARCHITECTURE.md\`.
+- Before writing, check the required skill row and four sources in \`docs/AGENTS_SETUP.md\` §6. Stop and report any missing source, conflict or unsafe path. Preserve existing files and directories.
 
 ## Step 2: Set Up the Base Harness
 Using \`docs/AGENTS_SETUP.md\`:
@@ -31,8 +32,8 @@ Read the Harness Inventory in \`docs/AGENTS_SETUP.md\`, then check it against th
 - Each item you will create must have a name, when it applies, and a cited source section. Skip kinds listed under "Considered, not needed".
 - If the specs justify an item the inventory lacks, do NOT create it. List it as a proposed addition in the Step 6 summary.
 
-## Step 4: Create Each Inventory Item as Its Own File
-Write one file per item at these paths (\`<name>\` is the item's name). Never merge items into \`AGENTS.md\` or into one combined Markdown file:
+## Step 4: Install the Inventory
+Create each native entry point at these paths (\`<name>\` is the item's name). Never merge items into \`AGENTS.md\` or into one combined Markdown file:
 
 | Kind | Claude Code |
 |---|---|
@@ -49,6 +50,9 @@ File formats:
   - Hook \`.claude/settings.json\`: Add \`{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "bash \\"$CLAUDE_PROJECT_DIR/<script>\\"" }] }\` under \`hooks.<Event>\` (\`PreToolUse\`, \`PostToolUse\`, \`Stop\`, ...). A hook blocks by exiting with code 2 and a reason on stderr; a \`Stop\` hook must exit 0 when its input has \`stop_hook_active: true\`.
 
 - Write each item's content from its cited spec section, not generic boilerplate.
+- Copy all four §6 bodies verbatim to their labelled paths without the outer fences. Keep placeholders intact.
+- Add this rule to the boundaries in \`AGENTS.md\` — Use \`spec-driven-dev\` for every change after setup. Require explicit approval before implementation.
+- For this skill, index only \`.claude/skills/spec-driven-dev/SKILL.md\`.
 - For hooks, add the event entry to the config file and put the command in its own script; keep commands fast and non-interactive.
 - Add one line per item to the \`## Harness\` index in \`AGENTS.md\` (kind, name, path).
 - Do NOT create empty folders or placeholder files for kinds with no items.
@@ -61,15 +65,10 @@ Using \`docs/ARCHITECTURE.md\`:
 ## Step 6: Run Sanity Checks & Pause for Review
 - Run the baseline verification commands from \`docs/ARCHITECTURE.md\`.
 - Validate every harness file: JSON and TOML parse, frontmatter has the required fields, each path matches §5 of \`docs/AGENTS_SETUP.md\`, and each hook script runs once by hand without error.
+- For \`spec-driven-dev\`, verify all four bodies and relative links against §6. Check the rule and single index entry.
 - Note any one-time machine-level steps outside the repo.
 - **Stop here and report a concise summary**: a table of created harness items (kind, name, source, files), other created files, proposed inventory additions, and any blockers, so the user can review before starting Milestone 1 in \`docs/PLAN.md\`.
-
----
-
-## Step 7 (After User Approval): Execute \`docs/PLAN.md\`
-Once the user approves the setup:
-- Read \`docs/PLAN.md\` and build one small, testable vertical slice at a time.
-- Reference \`docs/PRD.md\`, \`docs/FLOWS.md\`, \`docs/SCHEMA.md\`, and \`docs/ARCHITECTURE.md\` as needed for each slice.
+- Wait for a development request. Setup approval alone never authorizes implementation.
 "
 `;
 
@@ -98,8 +97,14 @@ exports[`snapshots > matches the frontend + multi-agent AGENTS_SETUP.md (mirrors
 │   └── AGENTS_SETUP.md
 ├── .agents/
 │   └── skills/
-│       └── handoff/
-│           └── SKILL.md
+│       ├── handoff/
+│       │   └── SKILL.md
+│       └── spec-driven-dev/
+│           ├── SKILL.md
+│           └── assets/
+│               ├── spec.md
+│               ├── plan.md
+│               └── tasks.md
 ├── .claude/
 │   ├── skills -> ../.agents/skills
 │   └── settings.json
@@ -107,7 +112,7 @@ exports[`snapshots > matches the frontend + multi-agent AGENTS_SETUP.md (mirrors
     └── config.toml
 \`\`\`
 
-Harness Inventory items (§4) add one file each at the paths in §5.
+Harness Inventory items (§4) use native entry points at the paths in §5.
 
 ## 3. Base Harness Files
 - \`AGENTS.md\` — lean repo rules, commands, boundaries, \`docs/\` index, and a one-line index of harness items
@@ -117,7 +122,7 @@ Harness Inventory items (§4) add one file each at the paths in §5.
 - \`.codex/config.toml\` — Codex project config
 
 ## 4. Harness Inventory
-Every rule, skill, agent, and hook this project needs, derived from the specs. Each row becomes **its own file** (§5); never merge items into \`AGENTS.md\`. Every row cites the doc section that justifies it.
+Every rule, skill, agent, and hook this project needs, derived from the specs. Each row has a native entry point (§5); never merge items into \`AGENTS.md\`. Every row cites the doc section that justifies it.
 
 ### 4.1 Rules
 A constraint the agent must follow, either always or only when editing matching paths. Derive from conventions, boundaries, and contracts in \`docs/ARCHITECTURE.md\` and \`docs/SCHEMA.md\`.
@@ -131,6 +136,7 @@ A repeatable multi-step procedure the agent loads only when a task calls for it.
 
 | Name | When to use | Source |
 |---|---|---|
+| \`spec-driven-dev\` | Every change after setup | Required · §6 |
 | \`handoff\` | Pausing work or passing a slice to another agent | Default (remove if not wanted) |
 | _TODO_ | _TODO_ | _TODO: doc and section_ |
 
@@ -177,5 +183,75 @@ File formats:
   - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps.
   - Agent \`.agents/agents/<name>.md\`: Frontmatter \`name\`, \`description\`, optional \`tools\` and \`model\` (\`inherit\`, \`flash\`, \`pro\`); the body is the system prompt.
   - Hook \`.agents/hooks.json\`: \`{ "<name>": { "<Event>": [...] } }\`. \`PreToolUse\` and \`PostToolUse\` take matcher groups (\`[{ "matcher": "edit_file|write_file", "hooks": [{ "type": "command", "command": "..." }] }]\`; the edited path is \`toolCall.args.Path\` in the JSON input); \`Stop\`, \`SessionStart\`, \`PreInvocation\` and \`PostInvocation\` take a flat list of handlers with no matcher. A hook blocks by printing JSON to stdout (\`{"decision":"deny"}\` for \`PreToolUse\`, \`{"decision":"continue"}\` to keep a \`Stop\` going), not by exit code; a \`Stop\` hook must not continue when its input has \`continuationActive: true\`; \`PostToolUse\` has no feedback channel. Run the script with \`bash "$(git rev-parse --show-toplevel)/<script>"\`.
+
+## 6. spec-driven-dev
+Confirm this required package and its source explicitly before READY. Keep placeholders intact until drafting real work. Load assets only as needed.
+
+#### \`.agents/skills/spec-driven-dev/SKILL.md\`
+
+~~~markdown
+---
+name: spec-driven-dev
+description: Required for changes after setup, including fixes and resumed work.
+---
+
+Stop after setup. Drafts and reviews never authorize implementation.
+
+1. Check relevant rules, docs, code, tests and commands. Preserve edits. Resolve conflicts. Without access, request minimal redacted evidence and mark work unverified.
+   Read only relevant specs. Investigate uncertain impact. New behavior, contract or protected output changes (snapshots, golden files) and unresolved uncertainty require 2–6. Only explicitly authorized typos or local fixes restoring agreed behavior may otherwise skip to 6 (chat only). Stack, constraint, migration or breaking changes always take the architecture path through 2–6.
+
+Reuse existing workflows and records for requirements, clarification, planning, tasks, approval and verification. Fill only gaps. Default to an unused \`specs/features/<slug>/\`. Draft in chat unless writing is authorized. Load templates only as needed per step. Replace placeholders. Omit guidance and unused fields. Use criterion IDs.
+
+2. Draft [spec.md](assets/spec.md).
+3. Set CLARIFYING. Check edge, empty and error cases, permissions and dependencies. Record minor defaults as assumptions. Ask all blocking questions together. Stop until resolved. Record decisions before drafting any plan or tasks.
+4. Draft [plan.md](assets/plan.md).
+5. Order [tasks.md](assets/tasks.md). Set READY once plan and tasks cover all testable criteria and blockers are resolved. Present scope, risks, tasks and exact doc edits together. Await explicit approval. Record APPROVED with revision, scope and decision.
+6. Confirm authorization. Check requirements, flows, architecture, schemas, plans and agent rules. Record affected paths or why unchanged. Show exact doc edits and obtain required permission before writing. Apply approved guardrails first or pause dependent work. Reproduce and regression-test fixes where feasible. Verify copy in context. Execute approved tasks sequentially without asking again. Review diff and test expectations. Run required checks. On failure, stop, preserve work and report blocker. Follow assets/tasks.md for full changes. Report changes, evidence, doc impact, pending edits and risks.
+
+Resume from status and next task. Check current files and edits against the approved revision. Reuse valid approval. Only material scope, risk, architecture or contract changes require pausing affected work, revising and seeking fresh approval.
+~~~
+
+#### \`.agents/skills/spec-driven-dev/assets/spec.md\`
+
+~~~markdown
+# <change> · r1 · DRAFT
+- <who> needs <outcome> because <why>
+- <current behavior> → <desired behavior>
+- In <scope> / Out <exclusions>
+- Open <blocker>
+- Assumed <assumption>
+- Decided <decision>
+
+## Acceptance
+- A1 <condition> → <observable result>
+
+Approval <revision, scope, explicit user decision>
+~~~
+
+#### \`.agents/skills/spec-driven-dev/assets/plan.md\`
+
+~~~markdown
+# Approach
+- A1 <files, contracts, dependencies> → <test>
+- Risk <impact and mitigation>
+- Docs <paths and exact edits or why unchanged>
+
+> Assess security and observability where relevant.
+> Architecture requires alternatives, trade-offs, consumers, migration order, irreversible steps, rollback trigger and recovery. Verify migration and recovery safely before rollout.
+> For major decisions consider an ADR in the existing location or docs/decisions/NNN-title.md with options, rationale, consequences and superseded record.
+~~~
+
+#### \`.agents/skills/spec-driven-dev/assets/tasks.md\`
+
+~~~markdown
+# Implementation
+- [ ] T1 A1 <files and change> · <check> → <expected> · <evidence>
+- Checks <result or optional skip reason>
+- Blocked <cause>
+- Next <action>
+- Docs <applied, pending diff, accepted deferral or unchanged reason>
+
+> Order by dependency. Update in place. Set spec status IN PROGRESS at start. VERIFIED requires evidence for every criterion, passing required checks and an in-scope diff. DONE requires final summary and aligned docs or explicit owner acceptance of recorded deferral. Retain records per repo policy.
+~~~
 "
 `;

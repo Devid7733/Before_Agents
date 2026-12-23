@@ -1,6 +1,6 @@
 // Where each kind of harness item (rule, skill, agent, hook) lives per coding agent
 // (docs/SCHEMA.md §3). Shared by the gatekeeper prompt and the starter templates so
-// both tell the agent to write one file per item instead of one combined Markdown file.
+// both use the same native entry points.
 //
 // Paths and formats verified against vendor docs (2026-12):
 // - Claude Code: code.claude.com/docs/en/{memory,skills,sub-agents,hooks}
@@ -272,7 +272,7 @@ export function baseHarnessFiles(agentMode: AgentMode): BaseHarnessFile[] {
   if (agentMode === "multi-agent") {
     files.push({
       path: ".claude/skills",
-      contents: "a relative link to `../.agents/skills` so Claude Code reads the shared skills (copy the folder if links are not supported)",
+      contents: "a relative link to `../.agents/skills` so Claude Code reads the shared skills (preserve existing directories and get explicit approval for any fallback)",
     });
   }
   files.push({

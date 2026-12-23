@@ -1,3 +1,4 @@
+import { WORKFLOW_FILES } from "@/templates/spec-driven-dev";
 import { describe, expect, it } from "vitest";
 import { AGENT_MODE_LABELS, AGENT_MODE_OPTIONS, AGENT_MODES, PASTE_TARGETS, TOPOLOGIES, TOPOLOGY_LABELS } from "./config";
 import {
@@ -125,12 +126,12 @@ describe("buildGatekeeperPrompt — contract", () => {
     expect(prompt).toContain("audit the 6 `docs/*.md` files");
   });
 
-  it("requires a Harness Inventory with one file per item, audited before READY", () => {
+  it("requires a Harness Inventory with one entry point per item, audited before READY", () => {
     expect(prompt).toContain("## Harness Inventory");
-    expect(prompt).toContain("Each item becomes its own file");
+    expect(prompt).toContain("Each item has a native entry point");
     expect(prompt).toContain("Considered, not needed");
     expect(prompt).toContain("`docs/AGENTS_SETUP.md` is `READY` only when every inventory item is confirmed");
-    expect(prompt).toContain("Create each inventory item as its own file");
+    expect(prompt).toContain("Create each inventory entry point");
   });
 
   it.each(TOPOLOGIES)("includes the %s starter catalog inside ## Harness Inventory with self-contained confirmation rules", (topology) => {
@@ -298,7 +299,7 @@ describe("buildGatekeeperPrompt — interview, base harness and START.md contrac
     expect(lines[1]).toContain("install only the dependencies");
     expect(lines[2]).toContain("Base Harness");
     expect(lines[3]).toContain("Harness Inventory");
-    expect(lines[4]).toContain("Create each inventory item as its own file");
+    expect(lines[4]).toContain("Create each inventory entry point");
     expect(lines[4]).toContain("`## Harness` section of `AGENTS.md`");
     expect(lines[5]).toContain("validate every created harness file");
     expect(lines[5]).toContain("without staging, committing");
@@ -526,5 +527,29 @@ describe("buildGatekeeperPrompt — interview, base harness and START.md contrac
       expect(base).toContain(`\`${path}\``);
     }
     expect(base).toContain("`CLAUDE.local.md`, `.claude/settings.local.json`, `.codex/*.local.*`");
+  });
+});
+
+describe("required workflow", () => {
+  it.each(AGENT_MODES)("audits the required package separately for %s", (agentMode) => {
+    for (const topology of TOPOLOGIES) {
+      for (const pasteTarget of PASTE_TARGETS) {
+        const prompt = buildGatekeeperPrompt({ agentMode, pasteTarget, topology });
+        expect(prompt.match(/^name: spec-driven-dev$/gm)).toHaveLength(1);
+        const root = agentMode === "claude" ? ".claude" : ".agents";
+        const bodies = [...prompt.matchAll(/^#### `(.+?)`\n\n~~~markdown\n([\s\S]*?)^~~~$/gm)];
+        expect(bodies.map(([, path, body]) => [path, body])).toEqual(
+          Object.entries(WORKFLOW_FILES).map(([file, body]) => [root + "/skills/spec-driven-dev/" + file, body]),
+        );
+        expect(prompt).toContain("one required `spec-driven-dev` row");
+        expect(prompt).toContain("explicit acknowledgment of the package and its source");
+        expect(prompt).toContain("Disagreement blocks generation");
+        expect(prompt).toContain("Include the acknowledged workflow in the recap");
+        expect(prompt).toContain("never authorizes setup");
+        expect(prompt).toContain("without the outer fences");
+        expect(prompt).toContain("verify all four bodies and relative links");
+        if (agentMode === "multi-agent") expect(prompt).toContain("explicit approval for any fallback");
+      }
+    }
   });
 });

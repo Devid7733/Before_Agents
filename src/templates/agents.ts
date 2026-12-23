@@ -1,5 +1,6 @@
 import { AGENT_NAMES, DOC_FILES, HARNESS_FILES, TOPOLOGY_DIRS } from "./harness";
 import { code, joinNames, md } from "./md";
+import { WORKFLOW_RULE, workflowEntry } from "./spec-driven-dev";
 import type { TemplateOptions } from "./types";
 
 export function buildAgentsTemplate({ topology, agentMode }: TemplateOptions): string {
@@ -28,6 +29,7 @@ export function buildAgentsTemplate({ topology, agentMode }: TemplateOptions): s
     "_TODO: refine folders to match `docs/ARCHITECTURE.md`._",
     "",
     "## Boundaries",
+    `- ${WORKFLOW_RULE}`,
     "- Build one small vertical slice at a time from `docs/PLAN.md`; don't scope ahead.",
     "- Read the relevant `docs/*.md` spec before implementing; ask when a spec is silent instead of guessing.",
     "- Do not edit `docs/*.md` specs unless asked. Session logs and progress diaries do not go in `docs/`.",
@@ -38,6 +40,7 @@ export function buildAgentsTemplate({ topology, agentMode }: TemplateOptions): s
     ...DOC_FILES.map((f) => `- ${code(f.path)} — ${f.purpose}`),
     "",
     "## Harness",
-    "_TODO: one line per rule, skill, agent, and hook from the Harness Inventory in `docs/AGENTS_SETUP.md` (kind, name, and file path). Keep each item's content in its own file, not here._",
+    `- Skill \`spec-driven-dev\` — ${code(workflowEntry(agentMode))}`,
+    "_TODO: one line per remaining rule, skill, agent, and hook from the Harness Inventory in `docs/AGENTS_SETUP.md` (kind, name, and file path). Keep each item's content in its own file, not here._",
   );
 }

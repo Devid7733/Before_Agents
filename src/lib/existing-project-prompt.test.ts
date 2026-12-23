@@ -1,9 +1,41 @@
 import { describe, expect, it } from "vitest";
+import { WORKFLOW_FILES, WORKFLOW_RULE } from "@/templates/spec-driven-dev";
 import { AGENT_MODES, PASTE_TARGETS, TOPOLOGIES } from "./config";
 import { buildGatekeeperPrompt, NOTES_ARE_CONTEXT } from "./gatekeeper-prompt";
 import { baseHarnessFiles, renderExistingProjectCatalog, renderTargetFormats, renderTargetTable } from "./harness-targets";
 
 describe.each(AGENT_MODES)("Existing project / %s", (agentMode) => {
+  it.each(PASTE_TARGETS)("evaluates required coverage without replacing local work for %s", (pasteTarget) => {
+    const prompt = buildGatekeeperPrompt({ projectMode: "existing", agentMode, pasteTarget });
+    const root = agentMode === "claude" ? ".claude" : ".agents";
+    const files = [...prompt.matchAll(/^#### `(.+?)`\n\n~~~markdown\n([\s\S]*?)^~~~$/gm)];
+    expect(files.map(([, path, body]) => [path, body])).toEqual(
+      Object.entries(WORKFLOW_FILES).map(([file, body]) => [root + "/skills/spec-driven-dev/" + file, body]),
+    );
+    expect(prompt).toContain(WORKFLOW_RULE);
+    expect(prompt).toContain("For each selected tool");
+    expect(prompt).toContain("A matching name is insufficient");
+    expect(prompt).toContain("reuse its local name, path and records");
+    expect(prompt).toContain("only missing parts");
+    expect(prompt).toContain("preserve custom templates");
+    expect(prompt).toContain("Never infer absence from inaccessible files");
+    expect(prompt).toContain("leave setup incomplete");
+    expect(prompt).toContain("without writes or approval requests");
+    expect(prompt).toContain("broken or external links");
+    expect(prompt).toContain("On rejection write nothing");
+    expect(prompt).toContain("Omit declined items, file bodies and secrets");
+    expect(prompt).toContain("If skipped, leave it untouched");
+    if (pasteTarget === "chatbot") {
+      expect(prompt).toContain("Generate these files and patches?");
+      expect(prompt).toContain("Put any requested blueprint last");
+      expect(prompt).toContain("Never write files, execute commands");
+    } else {
+      expect(prompt).toContain("Apply these harness changes?");
+      expect(prompt).toContain("Apply the optional blueprint last");
+      expect(prompt).toContain("Run only the agreed checks");
+    }
+  });
+
   it.each(PASTE_TARGETS)("uses only the selected tool mappings and ignores stale topology for %s", (pasteTarget) => {
     const options = { projectMode: "existing", agentMode, pasteTarget };
     const prompt = buildGatekeeperPrompt(options);

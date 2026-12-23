@@ -43,7 +43,7 @@ Everything runs in your browser: no account, no backend, no network calls.
 | `docs/PLAN.md` | Milestones broken into small, testable vertical slices |
 | `docs/AGENTS_SETUP.md` | Agent harness blueprint, including a Harness Inventory |
 
-The **Harness Inventory** lists the rules, skills, subagents, and hooks your specs justify, each citing the doc section it comes from. `START.md` then has the agent write each item as its own file, in the right place for each tool (for example `.claude/agents/`, `.codex/agents/`, or `.agents/skills/`), instead of one big Markdown file.
+New Project lists the rules, skills, subagents and hooks in the Harness Inventory. When you run `START.md`, it installs `spec-driven-dev` with three planning templates. Existing Project checks for equivalent coverage and asks before changing the harness. Both workflows stop after setup. Later changes use spec-driven development and require your approval before implementation.
 
 ## Run it locally
 

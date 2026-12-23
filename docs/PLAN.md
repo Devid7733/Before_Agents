@@ -14,6 +14,9 @@
 
 - **Slice 2.4:** Paste target: `pasteTarget` (`chatbot` | `coding-agent`) in `src/lib/config.ts`, paste-target wording in `GATEKEEPER_PROMPT.md`, a "Where will you paste the prompt?" choice in the setup form, and next steps on the prompt view that follow the choice; unit and component tests.
 
+- **Slice 2.5.** Require spec-driven development in all New Project prompts and starter templates. Verify the seven-file handoff, native skill package and 24 configurations.
+- **Slice 2.6.** Require equivalent coverage in Existing Project prompts. Verify all eight configurations, approved merges, optional blueprint and repeat runs without duplicate changes.
+
 ## Milestone 3: Static Export & Vercel Deployment
 - **Slice 3.1:** Configure `next.config.ts` (`output: 'export'`, `images: { unoptimized: true }`, `trailingSlash: true`, optional `NEXT_PUBLIC_BASE_PATH`) and deploy on Vercel from the GitHub repository (replaces the earlier GitHub Pages workflow).
 - **Slice 3.2:** Run full verification (`typecheck`, `lint`, `test`, `build`) and verify exported `out/` assets.

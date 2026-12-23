@@ -302,3 +302,9 @@ describe("hook format run form and blocking mechanism", () => {
     expect(f).not.toContain("stop_hook_active");
   });
 });
+
+it.each(AGENT_MODES)("resolves a single workflow entry point across %s tools", (mode) => {
+  const paths = MODE_TOOLS[mode].map((tool) => itemPath(mode, tool, "skill", "spec-driven-dev"));
+  const root = mode === "claude" ? ".claude" : ".agents";
+  expect([...new Set(paths)]).toEqual([root + "/skills/spec-driven-dev/SKILL.md"]);
+});

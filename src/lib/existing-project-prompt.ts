@@ -1,3 +1,4 @@
+import { renderWorkflowPackage, WORKFLOW_RULE } from "@/templates/spec-driven-dev";
 import { TOKEN_EFFICIENCY_SKILL } from "@/templates/token-efficiency";
 import { AGENT_MODE_LABELS, PASTE_TARGET_OPTIONS, type AgentMode, type PasteTarget } from "./config";
 import {
@@ -100,11 +101,23 @@ ${baseGuidance(agentMode)}
 ${kinds}
 
 For each item give its kind, name, purpose, evidence, scope or trigger, target tool, destination, proposed action and decision. Consider all four kinds. Explain empty kinds. Suggest only justified candidates and let me accept, revise or decline. Do not duplicate existing behavior under new names. Keep package rules local, skills self-contained with steps, checks and stopping conditions, and agents narrowly scoped with allowed tools and expected reports. Review roles stay read-only. Justify extra permissions.
-Use the following native formats for approved items. Replace \`<name>\` with the item's kebab-case name and any \`<folder>\` with its actual scope. Keep separate files per item except shared instruction files and hook registrations. Examples describe formats only.
+Use the following native formats for approved items. Replace \`<name>\` with the item's kebab-case name and any \`<folder>\` with its actual scope. Keep native entry points separate except shared instruction files and hook registrations. Examples describe formats only.
 
 ${renderTargetTable(agentMode)}
 
 ${renderTargetFormats(agentMode)}
+
+### Required workflow after setup
+For each selected tool, cite the applicable instructions and check actual behavior against the package below. A matching name is insufficient. Check impact-based routing, clarification before planning, reusable spec/plan/task records, explicit approval before implementation, verification, documentation review and resumption.
+
+- Equivalent — reuse its local name, path and records. Keep its rule in \`AGENTS.md\` and one active path under \`## Harness\` if complete. Add no duplicate.
+- Missing — preview one skill with all four files below, one index entry for its \`SKILL.md\` and this rule in \`AGENTS.md\` — ${WORKFLOW_RULE}
+- Partial — preview only missing parts, including rule or index gaps. Adapt references to the real workflow and preserve custom templates, nested rules and user edits.
+- Conflicting or unknown — mark \`NEEDS INPUT\` and request a decision or minimal redacted evidence. Never infer absence from inaccessible files. Required coverage cannot be skipped or excluded. If unresolved or declined, report the gap, leave setup incomplete and stop without writes or final patches. Optional candidates remain independently declinable.
+
+These are installation sources only. For a new package use the labelled bodies verbatim without outer fences. Preserve placeholders until drafting real work. Load assets only as needed after setup.
+
+${renderWorkflowPackage(agentMode)}
 
 ${renderExistingProjectCatalog()}
 
@@ -128,13 +141,13 @@ Classify each destination before writing:
 - **Create** only at a confirmed missing, in-scope path. Preview the exact content for review.
 - **Merge** via the smallest exact diff. Preserve custom text, comments, unrelated keys, imports, matchers and ignore exceptions. Never reset settings.
 - **Conflict** for contradictions, ambiguous duplicates, malformed configuration, overlapping edits or broken or external links. Resolve internal links to avoid double writes. Show the evidence and mark conflicts NEEDS INPUT until resolved or explicitly excluded with their dependent changes.
-- **Skip** declined, unsupported or deferred items with reasons.
+- **Skip** declined, unsupported or deferred optional items with reasons.
 
-Audit scope and evidence, base files, each kind, conflicts, the requested blueprint and verification as \`READY\` or \`NEEDS INPUT\`. Show the full initial and final audits and changed rows between rounds. Explain gaps. Justified empty categories can be ready. Unresolved decisions cannot. If coverage is complete and nothing needs changing, report “No changes needed” and stop without writes or approval requests.
+Audit scope and evidence, required coverage per tool, base files, each kind, conflicts, the requested blueprint and verification as \`READY\` or \`NEEDS INPUT\`. Show the full initial and final audits and changed rows between rounds. Explain gaps. Justified empty categories can be ready. Unresolved decisions cannot. If coverage is complete and nothing needs changing, report “No changes needed” and stop without writes or approval requests.
 When all included rows are READY, recap confirmed decisions, exact file previews and diffs, hook approvals and proposed checks. End that message by asking “${destination.approval}” and wait for a fresh explicit answer. Do not apply changes or deliver final files in that message. Early consent, silence and individual decisions do not authorize execution. On rejection write nothing. On revisions re-audit and ask again. One final approval covers only the reviewed files and checks.
 
 ## 4. After approval
-Verification must cover applicable JSON, TOML, Markdown frontmatter, references, skill links, script paths, duplicate registrations and the harness index. Report missing tools instead of installing them.
+Verification must cover applicable JSON, TOML, Markdown frontmatter, references, skill links, script paths, duplicate registrations and the harness index. Check the active workflow rule, single index entry and accessible relative links for each tool. Compare newly installed package files with the approved bodies. Report missing tools instead of installing them.
 ${destination.delivery}
 `;
 }

@@ -11,6 +11,7 @@ import {
 import { renderTree } from "@/lib/tree";
 import { DEFAULT_SKILL, HARNESS_FILES, repoTreePaths } from "./harness";
 import { code, fence, md, type Line } from "./md";
+import { renderWorkflowPackage } from "./spec-driven-dev";
 import type { TemplateOptions } from "./types";
 
 export function buildRepoTree({ topology, agentMode }: TemplateOptions): string {
@@ -106,7 +107,7 @@ export function buildPlanTemplate({ topology, agentMode }: TemplateOptions): str
     "# Implementation Plan (`docs/PLAN.md`)",
     "",
     "## Setup Checkpoint (Completed via `START.md`)",
-    `- Base harness created (${harnessList.map(code).join(", ")}), each Harness Inventory item from \`docs/AGENTS_SETUP.md\` created as its own file, and ${TOPOLOGY_LABELS[topology].toLowerCase()} project skeleton scaffolded; user reviews before Milestone 1.`,
+    `- Base harness created (${harnessList.map(code).join(", ")}), each Harness Inventory item from \`docs/AGENTS_SETUP.md\` installed with its required assets, and ${TOPOLOGY_LABELS[topology].toLowerCase()} project skeleton scaffolded; user reviews before Milestone 1.`,
     "",
     "## Milestone 1: _TODO: milestone name_",
     "- **Slice 1.1:** _TODO: smallest testable vertical slice._",
@@ -128,6 +129,7 @@ function inventoryTable(kind: ArtifactKind, index: number): Line[] {
     "",
     `| Name | ${info.appliesHeader} | Source |`,
     "|---|---|---|",
+    kind === "skill" && "| `spec-driven-dev` | Every change after setup | Required · §6 |",
     kind === "skill" && `| ${code(DEFAULT_SKILL.name)} | ${DEFAULT_SKILL.whenToUse} | Default (remove if not wanted) |`,
     `| _TODO_ | _TODO_ | ${TODO_SOURCE} |`,
     "",
@@ -146,13 +148,13 @@ export function buildAgentsSetupTemplate(options: TemplateOptions): string {
     "## 2. Target Directory Structure",
     fence("text", buildRepoTree(options)),
     "",
-    "Harness Inventory items (§4) add one file each at the paths in §5.",
+    "Harness Inventory items (§4) use native entry points at the paths in §5.",
     "",
     "## 3. Base Harness Files",
     ...harness.map((f) => `- ${code(f.linkTo ? `${f.path} -> ${f.linkTo}` : f.path)} — ${f.description}`),
     "",
     "## 4. Harness Inventory",
-    "Every rule, skill, agent, and hook this project needs, derived from the specs. Each row becomes **its own file** (§5); never merge items into `AGENTS.md`. Every row cites the doc section that justifies it.",
+    "Every rule, skill, agent, and hook this project needs, derived from the specs. Each row has a native entry point (§5); never merge items into `AGENTS.md`. Every row cites the doc section that justifies it.",
     "",
     ...ARTIFACT_KINDS.flatMap(inventoryTable),
     `### 4.${ARTIFACT_KINDS.length + 1} Considered, Not Needed`,
@@ -165,5 +167,10 @@ export function buildAgentsSetupTemplate(options: TemplateOptions): string {
     "",
     "File formats:",
     renderTargetFormats(options.agentMode),
+    "",
+    "## 6. spec-driven-dev",
+    "Confirm this required package and its source explicitly before READY. Keep placeholders intact until drafting real work. Load assets only as needed.",
+    "",
+    renderWorkflowPackage(options.agentMode),
   );
 }
