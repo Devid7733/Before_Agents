@@ -10,6 +10,7 @@ import {
   HARNESS_TOOLS,
   itemPath,
   MODE_TOOLS,
+  OWNED_OPTIONAL_SKILLS,
   renderBaseHarness,
   renderExistingProjectCatalog,
   renderKindGuide,
@@ -18,6 +19,59 @@ import {
   renderTargetTable,
   STARTER_CATALOG,
 } from "./harness-targets";
+
+const EXPECTED_UPSTREAM_SOURCES: Record<string, { repo: string; branch: string; path: string }> = {
+  "test-driven-development": {
+    repo: "obra/superpowers",
+    branch: "main",
+    path: "skills/test-driven-development/SKILL.md",
+  },
+  "security-and-hardening": {
+    repo: "addyosmani/agent-skills",
+    branch: "main",
+    path: "skills/security-and-hardening/SKILL.md",
+  },
+  "frontend-design": {
+    repo: "anthropics/skills",
+    branch: "main",
+    path: "skills/frontend-design/SKILL.md",
+  },
+  "emil-design-eng": {
+    repo: "emilkowalski/skills",
+    branch: "main",
+    path: "skills/emil-design-eng/SKILL.md",
+  },
+  "web-design-guidelines": {
+    repo: "vercel-labs/agent-skills",
+    branch: "main",
+    path: "skills/web-design-guidelines/SKILL.md",
+  },
+  supabase: {
+    repo: "supabase/agent-skills",
+    branch: "main",
+    path: "skills/supabase/SKILL.md",
+  },
+  "better-auth-best-practices": {
+    repo: "better-auth/skills",
+    branch: "main",
+    path: "better-auth/best-practices/SKILL.md",
+  },
+  "diagram-design": {
+    repo: "cathrynlavery/diagram-design",
+    branch: "main",
+    path: "skills/diagram-design/SKILL.md",
+  },
+  "playwright-cli": {
+    repo: "microsoft/playwright-cli",
+    branch: "main",
+    path: "skills/playwright-cli/SKILL.md",
+  },
+  "context7-cli": {
+    repo: "upstash/context7",
+    branch: "master",
+    path: "skills/context7-cli/SKILL.md",
+  },
+};
 
 describe("artifactTarget", () => {
   it.each([
@@ -41,6 +95,8 @@ describe("artifactTarget", () => {
     for (const tool of HARNESS_TOOLS) {
       expect(artifactTarget("multi-agent", tool, "skill").path).toBe(".agents/skills/<name>/SKILL.md");
       expect(artifactTarget("multi-agent", tool, "hook").script).toBe(".agents/hooks/<name>.sh");
+      expect(artifactTarget("multi-agent", tool, "hook").format).toContain(`.agents/hooks/<name>.sh" ${tool}`);
+      expect(artifactTarget(tool, tool, "hook").format).not.toContain(`Pass \`${tool}\``);
     }
     expect(artifactTarget("multi-agent", "claude", "skill").format).toContain("`.claude/skills` link");
     expect(artifactTarget("claude", "claude", "hook").script).toBe(".claude/hooks/<name>.sh");
@@ -75,12 +131,17 @@ describe("rendering", () => {
     expect(formats).toContain("`trigger`");
     expect(formats).toContain("`developer_instructions`");
     expect(formats).toContain("$CLAUDE_PROJECT_DIR");
+    expect(formats).toContain("ordered steps, verification checks, and stopping conditions");
+    expect(formats).toContain("constraints and spec thresholds in Rules");
+    expect(formats).toContain("`.codex/rules/default.rules`, which is a Codex-only Starlark execpolicy");
   });
 
   it("keeps single-agent output free of other tools' paths", () => {
     expect(renderTargetTable("claude") + renderTargetFormats("claude")).not.toContain(".agents/");
     expect(renderTargetTable("codex") + renderTargetFormats("codex")).not.toContain(".claude/");
     expect(renderTargetTable("antigravity") + renderTargetFormats("antigravity")).not.toContain(".codex/");
+    expect(renderTargetFormats("claude")).not.toContain("default.rules");
+    expect(renderTargetFormats("antigravity")).not.toContain("default.rules");
   });
 
   it("describes every kind with its source docs", () => {
@@ -133,19 +194,55 @@ describe("agent mode help", () => {
 });
 
 describe("starter catalog", () => {
-  it.each(TOPOLOGIES)("renders %s starter agents and skills with kebab-case names and universal/conditional groups", (topology) => {
+  it("ships valid owned optional skill templates", () => {
+    expect(OWNED_OPTIONAL_SKILLS.map((s) => s.name)).toEqual(["handoff", "token-efficiency"]);
+    for (const skill of OWNED_OPTIONAL_SKILLS) {
+      expect(skill.markdown).toMatch(new RegExp(`^---\\nname: ${skill.name}\\ndescription: .+\\n---\\n`));
+      expect(skill.markdown.trim().length).toBeGreaterThan(100);
+    }
+    const handoff = OWNED_OPTIONAL_SKILLS.find((s) => s.name === "handoff")!;
+    expect(handoff.markdown).toContain("1.");
+    expect(handoff.markdown).toContain("Check before finishing:");
+  });
+
+  it("pins all 10 live-verified upstream skills with repo, branch, and path", () => {
+    const upstream = EXISTING_PROJECT_CATALOG.skills.filter((s) => s.provenance === "upstream");
+    expect(upstream).toHaveLength(10);
+    for (const skill of upstream) {
+      expect(skill.upstreamSource).toEqual(EXPECTED_UPSTREAM_SOURCES[skill.name]);
+    }
+    expect(upstream.map((s) => s.name)).not.toContain("pytest-skill");
+    expect(upstream.map((s) => s.name)).not.toContain("playwright-skill");
+    expect(upstream.map((s) => s.name)).not.toContain("context7");
+  });
+
+  it.each(TOPOLOGIES)("renders %s starter agents and skills with kebab-case names, provenance, and universal/conditional groups", (topology) => {
     const catalog = STARTER_CATALOG[topology];
     for (const item of [...catalog.agents, ...catalog.skills]) {
       expect(item.name).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
     }
+    for (const skill of catalog.skills) {
+      expect(["owned", "upstream"]).toContain(skill.provenance);
+      if (skill.provenance === "upstream") {
+        expect(skill.upstreamSource).toEqual(EXPECTED_UPSTREAM_SOURCES[skill.name]);
+      }
+    }
+    expect(catalog.skills.map((s) => s.name)).not.toContain("pytest-skill");
+    expect(catalog.skills.map((s) => s.name)).not.toContain("tdd");
     const rendered = renderStarterCatalog(topology);
     expect(rendered).toContain(`### Recommended Starter Catalog (${TOPOLOGY_LABELS[topology]})`);
     expect(rendered).toContain("**Starter Agents:**");
     expect(rendered).toContain("**Starter Skills:**");
     expect(rendered).toContain("- **Universal defaults:**");
     expect(rendered).toContain("- **Optional / stack-conditional (propose only when applicable):**");
+    expect(rendered).toContain("*(owned verbatim template)*");
+    expect(rendered).toContain("*(upstream: `");
+    expect(rendered).toContain("install the full upstream skill folder");
+    expect(rendered).toContain("never only `SKILL.md`");
+    expect(rendered).toContain("`AGENTS.md` and `spec-driven-dev` win on any conflict");
     expect(rendered).toContain("`handoff`");
     expect(rendered).toContain("`code-reviewer`");
+    expect(rendered).toContain("never fake-summarize an upstream skill");
     expect(rendered).not.toMatch(/\.claude\/|\.codex\/|\.agents\/|CLAUDE\.md|config\.toml|None yet/);
   });
 
@@ -154,16 +251,21 @@ describe("starter catalog", () => {
     expect(frontend).toContain("`frontend-developer`");
     expect(frontend).toContain("`frontend-design`");
     expect(frontend).toContain("`emil-design-eng`");
+    expect(frontend).toContain("`playwright-cli`");
     expect(frontend).not.toContain("`backend-developer`");
     expect(frontend).not.toContain("`api-designer`");
     expect(frontend).not.toContain("`supabase`");
     expect(frontend).not.toContain("`pytest-skill`");
+    expect(STARTER_CATALOG.frontend.skills.map((s) => s.name)).not.toContain("security-and-hardening");
 
     const backend = renderStarterCatalog("backend");
     expect(backend).toContain("`backend-developer`");
     expect(backend).toContain("`api-designer`");
-    expect(backend).toContain("`tdd`");
+    expect(backend).toContain("`test-driven-development`");
+    expect(backend).toContain("`security-and-hardening`");
     expect(backend).toContain("`supabase`");
+    expect(backend).toContain("`context7-cli`");
+    expect(backend).toContain("upstash/context7@master");
     expect(backend).not.toContain("`frontend-developer`");
     expect(backend).not.toContain("`design-bridge`");
     expect(backend).not.toContain("`emil-design-eng`");
@@ -172,13 +274,19 @@ describe("starter catalog", () => {
     expect(monorepo).toContain("`fullstack-developer`");
     expect(monorepo).toContain("`frontend-developer`");
     expect(monorepo).toContain("`backend-developer`");
-    expect(monorepo).toContain("`tdd`");
+    expect(monorepo).toContain("`test-driven-development`");
+    expect(monorepo).toContain("`security-and-hardening`");
     expect(monorepo).toContain("`frontend-design`");
+    expect(monorepo).toContain("`playwright-cli`");
+    expect(monorepo).toContain("`context7-cli`");
   });
 
   it("renders a topology-agnostic existing-project catalog with universal defaults and conditional stack/structure items", () => {
     for (const item of [...EXISTING_PROJECT_CATALOG.agents, ...EXISTING_PROJECT_CATALOG.skills]) {
       expect(item.name).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    }
+    for (const skill of EXISTING_PROJECT_CATALOG.skills) {
+      expect(["owned", "upstream"]).toContain(skill.provenance);
     }
     const universalAgents = EXISTING_PROJECT_CATALOG.agents.filter((i) => !i.conditional).map((i) => i.name);
     const universalSkills = EXISTING_PROJECT_CATALOG.skills.filter((i) => !i.conditional).map((i) => i.name);
@@ -189,13 +297,19 @@ describe("starter catalog", () => {
     expect(rendered).toContain("### Recommended Default & Candidate Agents and Skills");
     expect(rendered).toContain("unless equivalent coverage already exists in the repository");
     expect(rendered).toContain("when the detected structure or stack matches them");
+    expect(rendered).toContain("*(owned verbatim template)*");
+    expect(rendered).toContain("*(upstream: `");
     expect(rendered).toContain("`fullstack-developer`");
     expect(rendered).toContain("`frontend-developer`");
     expect(rendered).toContain("`backend-developer`");
     expect(rendered).toContain("`design-bridge`");
-    expect(rendered).toContain("`tdd`");
+    expect(rendered).toContain("`test-driven-development`");
+    expect(rendered).toContain("`security-and-hardening`");
     expect(rendered).toContain("`frontend-design`");
     expect(rendered).toContain("`supabase`");
+    expect(rendered).toContain("`playwright-cli`");
+    expect(rendered).toContain("`context7-cli`");
+    expect(rendered).not.toContain("`pytest-skill`");
     expect(rendered).not.toMatch(/\.claude\/|\.codex\/|\.agents\/|CLAUDE\.md|config\.toml|None yet/);
   });
 });
@@ -223,6 +337,7 @@ describe("base harness", () => {
     const agentsMd = (mode: (typeof AGENT_MODES)[number]) => baseHarnessFiles(mode).find((f) => f.path === "AGENTS.md")!;
     expect(agentsMd("codex").contents).toContain("## Rules");
     expect(agentsMd("multi-agent").contents).toContain("## Rules");
+    expect(agentsMd("multi-agent").contents).toContain("one line per tool file");
     expect(agentsMd("claude").contents).not.toContain("## Rules");
     expect(agentsMd("antigravity").contents).not.toContain("## Rules");
     for (const mode of AGENT_MODES) expect(agentsMd(mode).contents).toContain("## Harness");
@@ -232,6 +347,7 @@ describe("base harness", () => {
     const files = baseHarnessFiles("multi-agent");
     expect(files.find((f) => f.path === "CLAUDE.md")!.contents).toContain("`@AGENTS.md`");
     expect(files.find((f) => f.path === ".claude/skills")!.contents).toContain("../.agents/skills");
+    expect(files.find((f) => f.path === ".claude/skills")!.contents).toContain("shared hook scripts and Antigravity native files");
   });
 
   it("includes mode-scoped local override exclusions in .gitignore", () => {

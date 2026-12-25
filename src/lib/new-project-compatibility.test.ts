@@ -3,8 +3,9 @@ import { expect, it } from "vitest";
 import { AGENT_MODES, PASTE_TARGETS, TOPOLOGIES } from "./config";
 import { buildGatekeeperPrompt } from "./gatekeeper-prompt";
 
-// Approved rollout r1 with required spec-driven development. Hash full UTF-8 outputs to keep the fixture small.
-it("preserves the r1 New Project prompt bytes across all 24 configurations", () => {
+// Approved rollout r2 (harness parity, rule-vs-skill boundary, hook adapter, 10 pinned full-folder upstream skills, required block-env-read hook).
+// Hash full UTF-8 outputs to keep the fixture small.
+it("preserves the r2 New Project prompt bytes across all 24 configurations", () => {
   const fingerprints: Record<string, string> = {};
   for (const topology of TOPOLOGIES) {
     for (const agentMode of AGENT_MODES) {

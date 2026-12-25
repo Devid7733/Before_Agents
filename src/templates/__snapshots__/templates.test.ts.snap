@@ -14,7 +14,7 @@ Tell your coding agent (Claude Code):
 ## Step 1: Read Specs & Harness Blueprint
 - Read \`docs/AGENTS_SETUP.md\` and \`docs/ARCHITECTURE.md\` first, then review \`docs/PRD.md\`, \`docs/FLOWS.md\`, \`docs/SCHEMA.md\`, and \`docs/PLAN.md\`.
 - Note the locked tech stack, folder conventions, and verification commands defined in \`docs/ARCHITECTURE.md\`.
-- Before writing, check the required skill row and four sources in \`docs/AGENTS_SETUP.md\` §6. Stop and report any missing source, conflict or unsafe path. Preserve existing files and directories.
+- Before writing, check the required skill row and four sources in \`docs/AGENTS_SETUP.md\` §6, plus the required \`block-env-read\` hook row and package in §7. Stop and report any missing source, conflict or unsafe path. Preserve existing files and directories.
 
 ## Step 2: Set Up the Base Harness
 Using \`docs/AGENTS_SETUP.md\`:
@@ -45,13 +45,14 @@ Create each native entry point at these paths (\`<name>\` is the item's name). N
 File formats:
 - **Claude Code**
   - Rule \`.claude/rules/<name>.md\`: Markdown. Add \`paths:\` frontmatter (a glob list) to load it only for matching files; omit it to load it every session.
-  - Skill \`.claude/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps.
+  - Skill \`.claude/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), followed by self-contained ordered steps, verification checks, and stopping conditions. Put always-on or path-scoped constraints and spec thresholds in Rules (citing the relevant spec or repo docs), not inside Skills.
   - Agent \`.claude/agents/<name>.md\`: Frontmatter \`name\`, \`description\`, optional \`tools\` and \`model\`; the body is the agent's system prompt.
   - Hook \`.claude/settings.json\`: Add \`{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "bash \\"$CLAUDE_PROJECT_DIR/<script>\\"" }] }\` under \`hooks.<Event>\` (\`PreToolUse\`, \`PostToolUse\`, \`Stop\`, ...). A hook blocks by exiting with code 2 and a reason on stderr; a \`Stop\` hook must exit 0 when its input has \`stop_hook_active: true\`.
 
 - Write each item's content from its cited spec section, not generic boilerplate.
 - Copy all four §6 bodies verbatim to their labelled paths without the outer fences. Keep placeholders intact.
-- Add this rule to the boundaries in \`AGENTS.md\` — Use \`spec-driven-dev\` for every change after setup. Require explicit approval before implementation.
+- Add this rule verbatim (do not paraphrase) to the boundaries in \`AGENTS.md\` — Use \`spec-driven-dev\` for every change after setup. Require explicit approval before implementation.
+- Copy the §7 \`block-env-read\` script verbatim to \`.claude/hooks/block-env-read.sh\` without the outer fence, merge its \`PreToolUse\` entry into each tool config, and add this rule verbatim (do not paraphrase) to the boundaries in \`AGENTS.md\` — Keep \`block-env-read\` active on \`PreToolUse\` to block AI reads of \`.env\` and \`.env.*\` (allowing \`.env.example\`, \`.env.sample\`, \`.env.template\`, and \`.env.dist\`).
 - For this skill, index only \`.claude/skills/spec-driven-dev/SKILL.md\`.
 - For hooks, add the event entry to the config file and put the command in its own script; keep commands fast and non-interactive.
 - Add one line per item to the \`## Harness\` index in \`AGENTS.md\` (kind, name, path).
@@ -65,7 +66,8 @@ Using \`docs/ARCHITECTURE.md\`:
 ## Step 6: Run Sanity Checks & Pause for Review
 - Run the baseline verification commands from \`docs/ARCHITECTURE.md\`.
 - Validate every harness file: JSON and TOML parse, frontmatter has the required fields, each path matches §5 of \`docs/AGENTS_SETUP.md\`, and each hook script runs once by hand without error.
-- For \`spec-driven-dev\`, verify all four bodies and relative links against §6. Check the rule and single index entry.
+- For \`spec-driven-dev\`, verify all four bodies and relative links against §6. Check the verbatim rule and single index entry.
+- For \`block-env-read\`, verify against §7 that \`.env\` is blocked and \`.env.example\` is allowed from both the project root and a subfolder.
 - Note any one-time machine-level steps outside the repo.
 - **Stop here and report a concise summary**: a table of created harness items (kind, name, source, files), other created files, proposed inventory additions, and any blockers, so the user can review before starting Milestone 1 in \`docs/PLAN.md\`.
 - Wait for a development request. Setup approval alone never authorizes implementation.
@@ -96,15 +98,17 @@ exports[`snapshots > matches the frontend + multi-agent AGENTS_SETUP.md (mirrors
 │   ├── PLAN.md
 │   └── AGENTS_SETUP.md
 ├── .agents/
-│   └── skills/
-│       ├── handoff/
-│       │   └── SKILL.md
-│       └── spec-driven-dev/
-│           ├── SKILL.md
-│           └── assets/
-│               ├── spec.md
-│               ├── plan.md
-│               └── tasks.md
+│   ├── skills/
+│   │   ├── handoff/
+│   │   │   └── SKILL.md
+│   │   └── spec-driven-dev/
+│   │       ├── SKILL.md
+│   │       └── assets/
+│   │           ├── spec.md
+│   │           ├── plan.md
+│   │           └── tasks.md
+│   └── hooks/
+│       └── block-env-read.sh
 ├── .claude/
 │   ├── skills -> ../.agents/skills
 │   └── settings.json
@@ -122,7 +126,7 @@ Harness Inventory items (§4) use native entry points at the paths in §5.
 - \`.codex/config.toml\` — Codex project config
 
 ## 4. Harness Inventory
-Every rule, skill, agent, and hook this project needs, derived from the specs. Each row has a native entry point (§5); never merge items into \`AGENTS.md\`. Every row cites the doc section that justifies it.
+Every rule, skill, agent, and hook this project needs, derived from the specs. Each row has a native entry point (§5) across all three tools for rules, agents, and hooks; skills and hook scripts are shared under \`.agents/\`. Keep constraints and spec thresholds in Rules citing \`docs/*.md\`, never inside Skills, and never merge items into \`AGENTS.md\`. Every row cites the doc section that justifies it.
 
 ### 4.1 Rules
 A constraint the agent must follow, either always or only when editing matching paths. Derive from conventions, boundaries, and contracts in \`docs/ARCHITECTURE.md\` and \`docs/SCHEMA.md\`.
@@ -152,6 +156,7 @@ A command that must run deterministically at a lifecycle event instead of relyin
 
 | Name | Event and command | Source |
 |---|---|---|
+| \`block-env-read\` | \`PreToolUse\` (blocks \`.env\`/\`.env.*\`; allows example/sample/template/dist) | Required · §7 |
 | _TODO_ | _TODO_ | _TODO: doc and section_ |
 
 ### 4.5 Considered, Not Needed
@@ -170,19 +175,19 @@ A command that must run deterministically at a lifecycle event instead of relyin
 File formats:
 - **Claude Code**
   - Rule \`.claude/rules/<name>.md\`: Markdown. Add \`paths:\` frontmatter (a glob list) to load it only for matching files; omit it to load it every session.
-  - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps. Claude Code reads it through the \`.claude/skills\` link.
+  - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), followed by self-contained ordered steps, verification checks, and stopping conditions. Put always-on or path-scoped constraints and spec thresholds in Rules (citing the relevant spec or repo docs), not inside Skills. Claude Code reads it through the \`.claude/skills\` link.
   - Agent \`.claude/agents/<name>.md\`: Frontmatter \`name\`, \`description\`, optional \`tools\` and \`model\`; the body is the agent's system prompt.
-  - Hook \`.claude/settings.json\`: Add \`{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "bash \\"$CLAUDE_PROJECT_DIR/<script>\\"" }] }\` under \`hooks.<Event>\` (\`PreToolUse\`, \`PostToolUse\`, \`Stop\`, ...). A hook blocks by exiting with code 2 and a reason on stderr; a \`Stop\` hook must exit 0 when its input has \`stop_hook_active: true\`.
+  - Hook \`.claude/settings.json\`: Add \`{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "bash \\"$CLAUDE_PROJECT_DIR/.agents/hooks/<name>.sh\\"" }] }\` under \`hooks.<Event>\` (\`PreToolUse\`, \`PostToolUse\`, \`Stop\`, ...). A hook blocks by exiting with code 2 and a reason on stderr; a \`Stop\` hook must exit 0 when its input has \`stop_hook_active: true\`. Pass \`claude\` to \`.agents/hooks/<name>.sh\` (\`bash "$CLAUDE_PROJECT_DIR/.agents/hooks/<name>.sh" claude\`) so it parses Claude input and blocks with exit 2 + stderr.
 - **OpenAI Codex**
-  - Rule \`<folder>/AGENTS.md\`: A nested \`AGENTS.md\` in the folder the rule governs; a repo-wide rule is one line in the root \`AGENTS.md\`. Not \`.codex/rules/\`, which holds command-approval policies.
-  - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps.
+  - Rule \`<folder>/AGENTS.md\`: A nested \`AGENTS.md\` in the folder the rule governs; a repo-wide rule is one line in the root \`AGENTS.md\`. Not \`.codex/rules/default.rules\`, which is a Codex-only Starlark execpolicy for command approvals (not Markdown rules).
+  - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), followed by self-contained ordered steps, verification checks, and stopping conditions. Put always-on or path-scoped constraints and spec thresholds in Rules (citing the relevant spec or repo docs), not inside Skills.
   - Agent \`.codex/agents/<name>.toml\`: TOML with \`name\`, \`description\`, and \`developer_instructions\`; optional \`model\` and \`model_reasoning_effort\`.
-  - Hook \`.codex/hooks.json\`: \`{ "hooks": { "<Event>": [{ "matcher": "...", "hooks": [{ "type": "command", "command": "...", "timeout": <seconds> }] }] } }\`; run the script with \`sh "$(git rev-parse --show-toplevel)/<script>"\`, and put any Windows-only invocation in \`commandWindows\`, saying which shell it assumes. A hook blocks by exiting with code 2 and a reason on stderr. Project hooks run only once the project is trusted.
+  - Hook \`.codex/hooks.json\`: \`{ "hooks": { "<Event>": [{ "matcher": "...", "hooks": [{ "type": "command", "command": "...", "timeout": <seconds> }] }] } }\`; run the script with \`sh "$(git rev-parse --show-toplevel)/.agents/hooks/<name>.sh"\`, and put any Windows-only invocation in \`commandWindows\`, saying which shell it assumes. A hook blocks by exiting with code 2 and a reason on stderr. Project hooks run only once the project is trusted. Pass \`codex\` to \`.agents/hooks/<name>.sh\` (\`sh "$(git rev-parse --show-toplevel)/.agents/hooks/<name>.sh" codex\`) so it parses Codex input and blocks with exit 2 + stderr.
 - **Google Antigravity**
   - Rule \`.agents/rules/<name>.md\`: Frontmatter \`trigger\`: \`always_on\`, \`glob\` (with \`globs\`), \`model_decision\` (with \`description\`), or \`manual\`. The folder is flat; max 24,000 bytes per file.
-  - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), then the steps.
+  - Skill \`.agents/skills/<name>/SKILL.md\`: Frontmatter \`name\` and \`description\` (when to use it), followed by self-contained ordered steps, verification checks, and stopping conditions. Put always-on or path-scoped constraints and spec thresholds in Rules (citing the relevant spec or repo docs), not inside Skills.
   - Agent \`.agents/agents/<name>.md\`: Frontmatter \`name\`, \`description\`, optional \`tools\` and \`model\` (\`inherit\`, \`flash\`, \`pro\`); the body is the system prompt.
-  - Hook \`.agents/hooks.json\`: \`{ "<name>": { "<Event>": [...] } }\`. \`PreToolUse\` and \`PostToolUse\` take matcher groups (\`[{ "matcher": "edit_file|write_file", "hooks": [{ "type": "command", "command": "..." }] }]\`; the edited path is \`toolCall.args.Path\` in the JSON input); \`Stop\`, \`SessionStart\`, \`PreInvocation\` and \`PostInvocation\` take a flat list of handlers with no matcher. A hook blocks by printing JSON to stdout (\`{"decision":"deny"}\` for \`PreToolUse\`, \`{"decision":"continue"}\` to keep a \`Stop\` going), not by exit code; a \`Stop\` hook must not continue when its input has \`continuationActive: true\`; \`PostToolUse\` has no feedback channel. Run the script with \`bash "$(git rev-parse --show-toplevel)/<script>"\`.
+  - Hook \`.agents/hooks.json\`: \`{ "<name>": { "<Event>": [...] } }\`. \`PreToolUse\` and \`PostToolUse\` take matcher groups (\`[{ "matcher": "edit_file|write_file", "hooks": [{ "type": "command", "command": "..." }] }]\`; the edited path is \`toolCall.args.Path\` in the JSON input); \`Stop\`, \`SessionStart\`, \`PreInvocation\` and \`PostInvocation\` take a flat list of handlers with no matcher. A hook blocks by printing JSON to stdout (\`{"decision":"deny"}\` for \`PreToolUse\`, \`{"decision":"continue"}\` to keep a \`Stop\` going), not by exit code; a \`Stop\` hook must not continue when its input has \`continuationActive: true\`; \`PostToolUse\` has no feedback channel. Run the script with \`bash "$(git rev-parse --show-toplevel)/.agents/hooks/<name>.sh"\`. Pass \`antigravity\` to \`.agents/hooks/<name>.sh\` (\`bash "$(git rev-parse --show-toplevel)/.agents/hooks/<name>.sh" antigravity\`) so it reads \`toolCall.args.Path\` and blocks via stdout JSON.
 
 ## 6. spec-driven-dev
 Confirm this required package and its source explicitly before READY. Keep placeholders intact until drafting real work. Load assets only as needed.
@@ -253,5 +258,209 @@ Approval <revision, scope, explicit user decision>
 
 > Order by dependency. Update in place. Set spec status IN PROGRESS at start. VERIFIED requires evidence for every criterion, passing required checks and an in-scope diff. DONE requires final summary and aligned docs or explicit owner acceptance of recorded deferral. Retain records per repo policy.
 ~~~
+
+## 7. block-env-read
+Confirm this required hook package and its wiring before READY.
+
+Required \`PreToolUse\` hook blocking AI reads of \`.env\` and \`.env.*\` while allowing \`.env.example\`, \`.env.sample\`, \`.env.template\`, and \`.env.dist\`. Copy the script verbatim to \`.agents/hooks/block-env-read.sh\` without the outer fence and merge the hook entry below into each tool's config file. Uses \`node\` or \`python3\` (with a POSIX fallback) and fails closed if a \`.env\`-matching payload cannot be parsed.
+
+> **Note:** OpenAI Codex limitation: \`PreToolUse\` hooks only intercept \`Bash\`, \`apply_patch\`, and MCP tools (\`mcp__*\`). Internal \`read_file\`/\`grep\` calls bypass \`PreToolUse\`, so this hook guards shell and MCP \`.env\` reads only.
+
+#### \`.agents/hooks/block-env-read.sh\`
+
+\`\`\`sh
+#!/bin/sh
+set -eu
+
+MODE="\${1:-}"
+case "$MODE" in
+  claude|codex|antigravity) ;;
+  *)
+    printf '%s\\n' "block-env-read: expected tool argument (claude|codex|antigravity)" >&2
+    exit 2
+    ;;
+esac
+REASON="Blocked by block-env-read: AI agents may not read .env secret files (.env.example, .env.sample, .env.template, and .env.dist are allowed)."
+
+emit_block() {
+  if [ "$MODE" = "antigravity" ]; then
+    printf '{"decision":"deny","reason":"%s"}\\n' "$1"
+    exit 0
+  fi
+  printf '%s\\n' "$1" >&2
+  exit 2
+}
+
+emit_allow() {
+  if [ "$MODE" = "antigravity" ]; then
+    printf '{"decision":"allow"}\\n'
+  fi
+  exit 0
+}
+
+RAW="$(cat)"
+
+if command -v node >/dev/null 2>&1; then
+  STATUS=0
+  ENV_GUARD_MODE="$MODE" ENV_GUARD_RAW="$RAW" node - <<'EOF' || STATUS=$?
+const mode = process.env.ENV_GUARD_MODE || "";
+const raw = process.env.ENV_GUARD_RAW || "";
+const allow = new Set([".env.example",".env.sample",".env.template",".env.dist"]);
+const envRe = /(^|[\\s\\x22\\x27\\x60=:,;()\\[\\]{}<>|&/\\\\])(\\.env(?:\\.[A-Za-z0-9_.-]+)?)(?=$|[\\s\\x22\\x27\\x60=:,;()\\[\\]{}<>|&/\\\\])/gi;
+const globRe = /(^|[\\s\\x22\\x27\\x60=:,;()\\[\\]{}<>|&/\\\\])\\.env[*?]/i;
+function hasBlockedEnv(text) {
+  if (globRe.test(text)) return true;
+  envRe.lastIndex = 0;
+  let m;
+  while ((m = envRe.exec(text)) !== null) {
+    if (!allow.has(m[2].toLowerCase())) return true;
+  }
+  return false;
+}
+let data;
+try {
+  data = JSON.parse(raw);
+} catch {
+  process.exit(hasBlockedEnv(raw) ? 10 : 0);
+}
+if (!data || typeof data !== "object") process.exit(0);
+let vals = [];
+if (mode === "claude") {
+  const ti = data.tool_input || {};
+  vals = [ti.file_path, ti.path, ti.pattern, ti.command].filter((v) => typeof v === "string");
+} else if (mode === "codex") {
+  const ti = data.tool_input || {};
+  if (typeof ti.command === "string") vals.push(ti.command);
+  if (typeof data.tool_name === "string" && data.tool_name.startsWith("mcp__")) vals.push(JSON.stringify(ti));
+} else if (mode === "antigravity") {
+  const args = (data.toolCall && data.toolCall.args) || {};
+  vals = [args.Path, args.AbsolutePath, args.CommandLine, args.SearchPath, args.SearchDirectory, args.Query, args.TargetFile].filter((v) => typeof v === "string");
+}
+for (const v of vals) {
+  if (hasBlockedEnv(v)) process.exit(10);
+}
+process.exit(0);
+EOF
+  [ "$STATUS" -eq 10 ] && emit_block "$REASON"
+  [ "$STATUS" -ne 0 ] && emit_block "Blocked by block-env-read: failed to inspect tool payload."
+  emit_allow
+fi
+
+if command -v python3 >/dev/null 2>&1 && python3 -c "import sys" >/dev/null 2>&1; then
+  STATUS=0
+  ENV_GUARD_MODE="$MODE" ENV_GUARD_RAW="$RAW" python3 - <<'EOF' || STATUS=$?
+import json, os, re, sys
+mode = os.environ.get("ENV_GUARD_MODE", "")
+raw = os.environ.get("ENV_GUARD_RAW", "")
+allow = {".env.example", ".env.sample", ".env.template", ".env.dist"}
+env_re = re.compile(r"(?:^|[\\s\\x22\\x27\\x60=:,;()\\[\\]{}<>|&/\\\\])(\\.env(?:\\.[A-Za-z0-9_.-]+)?)(?=$|[\\s\\x22\\x27\\x60=:,;()\\[\\]{}<>|&/\\\\])", re.I)
+glob_re = re.compile(r"(?:^|[\\s\\x22\\x27\\x60=:,;()\\[\\]{}<>|&/\\\\])\\.env[*?]", re.I)
+def has_blocked_env(text):
+    if glob_re.search(text):
+        return True
+    for m in env_re.finditer(text):
+        if m.group(1).lower() not in allow:
+            return True
+    return False
+try:
+    data = json.loads(raw)
+except Exception:
+    sys.exit(10 if has_blocked_env(raw) else 0)
+if not isinstance(data, dict):
+    sys.exit(0)
+vals = []
+if mode == "claude":
+    ti = data.get("tool_input") or {}
+    vals = [ti.get(k) for k in ("file_path", "path", "pattern", "command") if isinstance(ti.get(k), str)]
+elif mode == "codex":
+    ti = data.get("tool_input") or {}
+    if isinstance(ti.get("command"), str):
+        vals.append(ti["command"])
+    if isinstance(data.get("tool_name"), str) and data["tool_name"].startswith("mcp__"):
+        vals.append(json.dumps(ti))
+elif mode == "antigravity":
+    args = (data.get("toolCall") or {}).get("args") or {}
+    vals = [args.get(k) for k in ("Path", "AbsolutePath", "CommandLine", "SearchPath", "SearchDirectory", "Query", "TargetFile") if isinstance(args.get(k), str)]
+for v in vals:
+    if has_blocked_env(v):
+        sys.exit(10)
+sys.exit(0)
+EOF
+  [ "$STATUS" -eq 10 ] && emit_block "$REASON"
+  [ "$STATUS" -ne 0 ] && emit_block "Blocked by block-env-read: failed to inspect tool payload."
+  emit_allow
+fi
+
+LOWER="$(printf '%s' "$RAW" | tr 'A-Z' 'a-z')"
+STRIPPED="$(printf '%s' "$LOWER" | sed -E 's/\\.env\\.(example|sample|template|dist)([^a-z0-9_.-]|$)/__allowed__\\2/g')"
+if printf '%s' "$STRIPPED" | grep -qE '(^|[^a-z0-9_-])\\.env(\\.[a-z0-9_.-]+|[*?])?([^a-z0-9_.-]|$)'; then
+  emit_block "$REASON"
+fi
+emit_allow
+\`\`\`
+
+#### Claude Code — \`.claude/settings.json\`
+
+\`\`\`json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Grep|Glob|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \\"$CLAUDE_PROJECT_DIR/.agents/hooks/block-env-read.sh\\" claude",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
+\`\`\`
+
+#### OpenAI Codex — \`.codex/hooks.json\`
+
+\`\`\`json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \\"$(git rev-parse --show-toplevel)/.agents/hooks/block-env-read.sh\\" codex",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
+\`\`\`
+
+#### Google Antigravity — \`.agents/hooks.json\`
+
+\`\`\`json
+{
+  "block-env-read": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "read_file|view_file|run_command|grep_search",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \\"$(git rev-parse --show-toplevel)/.agents/hooks/block-env-read.sh\\" antigravity",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
+\`\`\`
 "
 `;

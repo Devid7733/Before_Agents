@@ -1,5 +1,5 @@
+import { BLOCK_ENV_READ_RULE, renderBlockEnvReadPackage } from "@/templates/block-env-read";
 import { renderWorkflowPackage, WORKFLOW_RULE } from "@/templates/spec-driven-dev";
-import { TOKEN_EFFICIENCY_SKILL } from "@/templates/token-efficiency";
 import { AGENT_MODE_LABELS, PASTE_TARGET_OPTIONS, type AgentMode, type PasteTarget } from "./config";
 import {
   ARTIFACT_KINDS,
@@ -8,6 +8,7 @@ import {
   itemPath,
   LOCAL_IGNORES,
   MODE_TOOLS,
+  OWNED_OPTIONAL_SKILLS,
   renderExistingProjectCatalog,
   renderTargetFormats,
   renderTargetTable,
@@ -21,7 +22,9 @@ function baseGuidance(mode: AgentMode): string {
   const examples = ignores.length ? ` for local overrides such as ${ignores.join(", ")}` : "";
   return [
     `Inspect these candidate paths where applicable: ${paths.join(", ")}. Create only justified, approved files. Do not create empty placeholders.`,
-    "Keep `AGENTS.md` concise with a project summary, supported commands, boundaries and a harness index (kind, name and path). Link only to existing docs. Preserve nested instructions, settings and imports.",
+    mode === "multi-agent"
+      ? "Keep `AGENTS.md` concise with a project summary, supported commands, boundaries and a harness index listing one line per tool file (kind, name and path; never collapsing 3 tool files into 1 line). Link only to existing docs. Preserve nested instructions, settings and imports."
+      : "Keep `AGENTS.md` concise with a project summary, supported commands, boundaries and a harness index (kind, name and path). Link only to existing docs. Preserve nested instructions, settings and imports.",
     ...(mode === "claude" || mode === "multi-agent"
       ? ["Preserve custom `CLAUDE.md` content. Where appropriate, propose importing `@AGENTS.md` once, checking for existing imports and cycles."]
       : []),
@@ -57,13 +60,22 @@ interface ExistingProjectInput {
 
 export function buildExistingProjectPrompt({ filename, agentMode, pasteTarget, notes }: ExistingProjectInput): string {
   const destination = DESTINATION[pasteTarget];
-  const skillName = TOKEN_EFFICIENCY_SKILL.name;
-  const skillPath = itemPath(agentMode, MODE_TOOLS[agentMode][0], "skill", skillName);
-  const skillTemplateHeading = `### ${skillName} Skill Template`;
-  const skillFallbackNote =
-    agentMode === "multi-agent"
-      ? " (or the approved fallback path if `.claude/skills` is already a separate directory)"
-      : "";
+  const isMultiAgent = agentMode === "multi-agent";
+  const skillFallbackNote = isMultiAgent
+    ? " (or the approved fallback path if `.claude/skills` is already a separate directory)"
+    : "";
+  const ownedTemplateBlocks = OWNED_OPTIONAL_SKILLS.map((skill) => {
+    const skillPath = itemPath(agentMode, MODE_TOOLS[agentMode][0], "skill", skill.name);
+    return [
+      `Only if \`${skill.name}\` is missing or not equivalently covered and I confirm it, use the template body below verbatim (excluding the heading and outer \`~~~markdown\` fence) for \`${skillPath}\`${skillFallbackNote}. If I decline it, skip it.`,
+      "",
+      `### ${skill.name} Skill Template`,
+      "",
+      "~~~markdown",
+      skill.markdown,
+      "~~~",
+    ].join("\n");
+  }).join("\n\n");
   const kinds = ARTIFACT_KINDS.map((kind) => {
     const { plural, purpose } = ARTIFACT_KIND_INFO[kind];
     return `- **${plural}** — ${purpose}.`;
@@ -100,7 +112,7 @@ ${baseGuidance(agentMode)}
 
 ${kinds}
 
-For each item give its kind, name, purpose, evidence, scope or trigger, target tool, destination, proposed action and decision. Consider all four kinds. Explain empty kinds. Suggest only justified candidates and let me accept, revise or decline. Do not duplicate existing behavior under new names. Keep package rules local, skills self-contained with steps, checks and stopping conditions, and agents narrowly scoped with allowed tools and expected reports. Review roles stay read-only. Justify extra permissions.
+For each item give its kind, name, purpose, evidence, scope or trigger, target tool, destination, proposed action and decision. Consider all four kinds. Explain empty kinds. Suggest only justified candidates and let me accept, revise or decline. Do not duplicate existing behavior under new names. Keep package rules local (never flatten path-scoped Rules into root \`AGENTS.md\` when a native scoped target exists), keep always-on or path-scoped constraints and thresholds in Rules citing relevant repo docs (never duplicated inside Skills), keep skills self-contained with ordered steps, checks and stopping conditions, and keep agents narrowly scoped with allowed tools and expected reports. Review roles stay read-only. Justify extra permissions. For any confirmed catalog upstream skill, install the full upstream skill folder (never only \`SKILL.md\`) from its pinned \`repo@branch\` and \`path\` after checking availability, license, and cross-tool compatibility (\`AGENTS.md\` / \`spec-driven-dev\` win on conflicts); for extra unpinned upstream skills, require a user-confirmed official source first. Stop with options if unavailable or incompatible instead of fake-summarizing.
 Use the following native formats for approved items. Replace \`<name>\` with the item's kebab-case name and any \`<folder>\` with its actual scope. Keep native entry points separate except shared instruction files and hook registrations. Examples describe formats only.
 
 ${renderTargetTable(agentMode)}
@@ -119,18 +131,22 @@ These are installation sources only. For a new package use the labelled bodies v
 
 ${renderWorkflowPackage(agentMode)}
 
+### Required \`.env\` read guard hook
+For each selected tool, check whether an equivalent \`PreToolUse\` hook already blocks reads of \`.env\` and \`.env.*\` while allowing \`.env.example\`, \`.env.sample\`, \`.env.template\`, and \`.env.dist\`.
+
+- Equivalent — reuse its existing script and registration. Keep its boundary rule in \`AGENTS.md\` and index entry under \`## Harness\`. Add no duplicate.
+- Missing — preview the script and minimal config merge below, plus this rule in \`AGENTS.md\` — ${BLOCK_ENV_READ_RULE}
+- Partial — preview only missing matchers, allowlist exceptions, fail-closed handling, or config registrations. Preserve existing hooks and unrelated keys.
+- Conflicting or unknown — mark \`NEEDS INPUT\` and request a decision or minimal redacted evidence. Required coverage cannot be skipped silently.
+
+${renderBlockEnvReadPackage(agentMode)}
+
 ${renderExistingProjectCatalog()}
 
-Only if \`${skillName}\` is missing or not equivalently covered and I confirm it, use the template body below verbatim (excluding the heading and outer \`~~~markdown\` fence) for \`${skillPath}\`${skillFallbackNote}. If I decline it, skip it.
-
-${skillTemplateHeading}
-
-~~~markdown
-${TOKEN_EFFICIENCY_SKILL.markdown}
-~~~
+${ownedTemplateBlocks}
 
 ### Hook safeguards
-Require explicit opt-in for each new or changed hook before final approval. Show event, matcher, script, shell, timeout basis and side effects. Preserve existing hook order. Declined hooks must not block independent changes. Require an explicit shell, project-root resolution, a timeout based on measured runtime with headroom, a safe skip with exit 0 for missing prerequisites and a re-entry guard for Stop hooks. Before enabling, verify safe cases from both the root and a subfolder. Defer activation if safety, timing or prerequisites cannot be verified.
+Require explicit opt-in for each new or changed hook before final approval. Show event, matcher, script, shell, timeout basis and side effects. Preserve existing hook order. Declined hooks must not block independent changes. Require an explicit shell, project-root resolution, a timeout based on measured runtime with headroom, a safe skip with exit 0 for missing prerequisites, the tool's native block contract (exit 2 + stderr for Claude/Codex, stdout JSON for Antigravity), and a re-entry guard for Stop hooks.${isMultiAgent ? " In multi-agent mode, each shared `.agents/hooks/<name>.sh` accepts a tool argument (`claude|codex|antigravity`), parses that tool's JSON input, and emits its native block contract." : ""} Before enabling, verify safe cases from both the root and a subfolder. Defer activation if safety, timing or prerequisites cannot be verified.
 
 ### Optional blueprint
 Offer \`docs/AGENTS_SETUP.md\` once unless already decided. Include it only on explicit request. If skipped, leave it untouched and create no docs folder or missing link. The harness must work without it. If requested, describe selected tools, scope, base files, the active inventory with purpose, path, trigger and evidence, shared locations and verification steps. Separate proposed and verified behavior. Omit declined items, file bodies and secrets. Preserve custom sections. Allow a blueprint-only change or omit a conflicting blueprint independently.
@@ -147,7 +163,7 @@ Audit scope and evidence, required coverage per tool, base files, each kind, con
 When all included rows are READY, recap confirmed decisions, exact file previews and diffs, hook approvals and proposed checks. End that message by asking “${destination.approval}” and wait for a fresh explicit answer. Do not apply changes or deliver final files in that message. Early consent, silence and individual decisions do not authorize execution. On rejection write nothing. On revisions re-audit and ask again. One final approval covers only the reviewed files and checks.
 
 ## 4. After approval
-Verification must cover applicable JSON, TOML, Markdown frontmatter, references, skill links, script paths, duplicate registrations and the harness index. Check the active workflow rule, single index entry and accessible relative links for each tool. Compare newly installed package files with the approved bodies. Report missing tools instead of installing them.
+Verification must cover applicable JSON, TOML, Markdown frontmatter, references, skill links, script paths, duplicate registrations and the harness index. Check the active workflow rule, single index entry and accessible relative links for each tool. Compare newly installed package files with the approved bodies and verify \`block-env-read\` blocks \`.env\` while allowing \`.env.example\` from both the root and a subfolder. Report missing tools instead of installing them.
 ${destination.delivery}
 `;
 }

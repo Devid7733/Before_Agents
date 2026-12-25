@@ -1,3 +1,4 @@
+import { BLOCK_ENV_READ_RULE, CODEX_ENV_GUARD_LIMIT } from "@/templates/block-env-read";
 import { WORKFLOW_FILES } from "@/templates/spec-driven-dev";
 import { describe, expect, it } from "vitest";
 import { AGENT_MODE_LABELS, AGENT_MODE_OPTIONS, AGENT_MODES, PASTE_TARGETS, TOPOLOGIES, TOPOLOGY_LABELS } from "./config";
@@ -42,7 +43,7 @@ describe("buildGatekeeperPrompt — notes", () => {
   it("never leaks undefined or null placeholders", () => {
     for (const input of [undefined, {}, { projectNotes: undefined }, { projectNotes: null }]) {
       const prompt = buildGatekeeperPrompt(input);
-      expect(prompt).not.toMatch(/\bundefined\b|\bnull\b/);
+      expect(prompt.replace(/```sh\n[\s\S]*?\n```/g, "")).not.toMatch(/\bundefined\b|\bnull\b/);
       expect(notesSection(prompt)).toBe("None yet");
     }
   });
@@ -208,7 +209,6 @@ describe("buildGatekeeperPrompt — paste target", () => {
   it("chatbot asks for fenced blocks, starts from earlier discussion, and has no rule 11", () => {
     expect(chatbot).toContain("each under a heading with its path and inside its own fenced Markdown block");
     expect(chatbot).toContain("If we have already discussed this project earlier in this conversation");
-    // The target-file list and START.md steps also have numbered lines, so check the rules section only.
     expect(chatbot.split("## Gatekeeper Rules")[1].split("## Audit")[0]).not.toMatch(/^11\. /m);
     expect(chatbot).not.toContain("Until I approve the written files");
     expect(chatbot).not.toContain("overwriting it");
@@ -300,8 +300,10 @@ describe("buildGatekeeperPrompt — interview, base harness and START.md contrac
     expect(lines[2]).toContain("Base Harness");
     expect(lines[3]).toContain("Harness Inventory");
     expect(lines[4]).toContain("Create each inventory entry point");
-    expect(lines[4]).toContain("`## Harness` section of `AGENTS.md`");
+    expect(lines[4]).toContain(agentMode === "multi-agent" ? "index the hook per tool file" : "index it under `## Harness`");
     expect(lines[5]).toContain("validate every created harness file");
+    expect(lines[5]).toContain("block-env-read");
+    expect(lines[5]).toContain(".env.example");
     expect(lines[5]).toContain("without staging, committing");
     expect(lines[6]).toContain("Stop and report every file created and the real result of every check");
     expect(prompt).toContain("contradicts the official documentation of the coding agent being set up");
@@ -325,19 +327,13 @@ describe("buildGatekeeperPrompt — interview, base harness and START.md contrac
 
   it.each(combos)("%s / %s: gatekeeper interview and audit rules are present", (agentMode, pasteTarget) => {
     const prompt = buildGatekeeperPrompt({ agentMode, pasteTarget });
-    // Audit: gaps the model finds itself are asked about first.
     expect(prompt).toContain("including gaps you found yourself (ask about those before proposing");
-    // Rule 3: one decision per item, except a delegated group.
     expect(prompt).toContain("Each item settles one decision, except a delegated group (rule 4)");
-    // Rule 7: scope coverage.
     expect(prompt).toContain("Every requirement I state must appear in a doc and, if it needs work, in a `docs/PLAN.md` slice or under out of scope.");
-    // Rule 9: scaffold command.
     expect(prompt).toContain("In `docs/ARCHITECTURE.md`, name the exact scaffolding command with every flag the stack needs");
     expect(prompt).toContain("Never state what a generator, template, or tool version produces as a fact.");
-    // Generation gate.
     expect(prompt).toContain('"Proceed" approves writing; it never confirms a new decision.');
     expect(prompt).toContain("The recap may only contain decisions I already confirmed");
-    // Dry run.
     expect(prompt).toContain("Before marking a file `READY`, dry-run it");
     expect(prompt).toContain("cannot be `READY` in that message");
   });
@@ -389,34 +385,26 @@ describe("buildGatekeeperPrompt — interview, base harness and START.md contrac
   it.each(combos)("%s / %s: new interview wording — tiers, budget, delegation, audit, generation, stop rule", (agentMode, pasteTarget) => {
     const prompt = buildGatekeeperPrompt({ agentMode, pasteTarget });
     const rules = section(prompt, "## Gatekeeper Rules\n", "## Audit");
-    // Two tiers.
     expect(rules).toContain("*User decisions*");
     expect(rules).toContain("*Implementer details*");
     expect(rules).toContain('"Implementer decides: <what>, within <constraint>; report the choice."');
-    // Budget.
     expect(rules).toContain("At most 8 numbered items per message, covering at most 3 target files");
     expect(rules).toContain("record X as my answer");
     expect(rules).toContain("Never re-ask something I already confirmed");
     expect(rules).toContain("cite those decision numbers instead");
-    // Delegation.
     expect(rules).toContain("list the open decisions grouped by target file with a count for each group");
     expect(rules).toContain("propose the whole group as one numbered item that lists every value it sets (at most 10 values)");
     expect(rules).toContain("Ask for the milestone order and the harness kinds early.");
-    // Architecture rule.
     expect(rules).toContain("including flags that select a tool the docs name");
     expect(rules).toContain("any config edits as exact text");
     expect(rules).toContain("confirmed version range");
     expect(rules).toContain('never "latest"');
-    // Harness proposals respect the budget.
     expect(prompt).toContain("within the message budget in the Gatekeeper Rules; a kind I delegate may be one numbered group");
-    // Audit: full table first / on READY, otherwise only changed rows plus counts.
     expect(prompt).toContain("show the full table; otherwise show only the rows that changed, plus one line with the counts");
     expect(prompt).toContain("or a marked implementer detail");
-    // Generation: re-read, no file on unconfirmed decision, Not confirmed list.
     expect(prompt).toContain("re-read each file against my confirmed decisions");
     expect(prompt).toContain("produce no file; list those sentences and ask again");
     expect(prompt).toContain('list it under "Not confirmed" in that same message');
-    // Stop rule.
     expect(prompt).toContain("A version inside its documented range is recorded in the report, not a reason to stop");
     expect(prompt).toContain("or selects a tool the docs name, is used and reported");
   });
@@ -495,7 +483,6 @@ describe("buildGatekeeperPrompt — interview, base harness and START.md contrac
   ] as const)("%s / coding-agent: rule 5 ends with the picker sentence", (agentMode, example) => {
     const prompt = buildGatekeeperPrompt({ agentMode, pasteTarget: "coding-agent" });
     const rule = rulesLines(prompt)[4];
-    // The comma right after the optional example proves single non-Claude modes name no tool.
     expect(rule).toContain(
       `${CHOICES_TEXT} If your interface has a built-in tool for asking me multiple-choice questions${example}, use it for these questions instead of lettered text`,
     );
@@ -530,8 +517,8 @@ describe("buildGatekeeperPrompt — interview, base harness and START.md contrac
   });
 });
 
-describe("required workflow", () => {
-  it.each(AGENT_MODES)("audits the required package separately for %s", (agentMode) => {
+describe("required workflow and .env guard", () => {
+  it.each(AGENT_MODES)("audits the required package and block-env-read separately for %s", (agentMode) => {
     for (const topology of TOPOLOGIES) {
       for (const pasteTarget of PASTE_TARGETS) {
         const prompt = buildGatekeeperPrompt({ agentMode, pasteTarget, topology });
@@ -542,14 +529,56 @@ describe("required workflow", () => {
           Object.entries(WORKFLOW_FILES).map(([file, body]) => [root + "/skills/spec-driven-dev/" + file, body]),
         );
         expect(prompt).toContain("one required `spec-driven-dev` row");
+        expect(prompt).toContain("## 7. block-env-read");
+        expect(prompt).toContain(BLOCK_ENV_READ_RULE);
         expect(prompt).toContain("explicit acknowledgment of the package and its source");
         expect(prompt).toContain("Disagreement blocks generation");
         expect(prompt).toContain("Include the acknowledged workflow in the recap");
         expect(prompt).toContain("never authorizes setup");
         expect(prompt).toContain("without the outer fences");
         expect(prompt).toContain("verify all four bodies and relative links");
+        if (agentMode === "codex" || agentMode === "multi-agent") {
+          expect(prompt).toContain(CODEX_ENV_GUARD_LIMIT);
+        } else {
+          expect(prompt).not.toContain(CODEX_ENV_GUARD_LIMIT);
+        }
         if (agentMode === "multi-agent") expect(prompt).toContain("explicit approval for any fallback");
       }
+    }
+  });
+});
+
+describe("multi-agent parity, rule-vs-skill boundary, hooks, and skill provenance", () => {
+  it.each(TOPOLOGIES)("includes only the owned optional skill templates in %s catalog", (topology) => {
+    for (const agentMode of AGENT_MODES) {
+      const prompt = buildGatekeeperPrompt({ topology, agentMode });
+      expect(prompt).toContain("### handoff Skill Template");
+      expect(prompt).toContain("### token-efficiency Skill Template");
+      expect(prompt).not.toContain("### tdd Skill Template");
+      expect(prompt.match(/^name: handoff$/gm)).toHaveLength(1);
+      expect(prompt.match(/^name: token-efficiency$/gm)).toHaveLength(1);
+    }
+  });
+
+  it.each(AGENT_MODES)("enforces verbatim §5, verbatim workflow rule, rule-vs-skill boundary, and upstream install stop rule for %s", (agentMode) => {
+    const prompt = buildGatekeeperPrompt({ agentMode });
+    expect(prompt).toContain("Copy the target path table and per-tool file formats below verbatim into `docs/AGENTS_SETUP.md` as `## 5. Where Each Item Goes`.");
+    expect(prompt).toContain("at the paths in `docs/AGENTS_SETUP.md` §5");
+    expect(prompt).not.toContain("at the paths above");
+    expect(prompt).toContain("Add the locked workflow rule verbatim to the boundaries in `AGENTS.md` (do not paraphrase it).");
+    expect(prompt).toContain("Keep always-on or path-scoped constraints and spec thresholds in Rules citing `docs/*.md` (never duplicated inside Skills).");
+    expect(prompt).toContain("install the full upstream skill folder (never only `SKILL.md`) from its pinned `repo@branch` and `path`");
+    expect(prompt).toContain("if a confirmed upstream skill source is missing, unreachable, or incompatible");
+
+    if (agentMode === "multi-agent") {
+      expect(prompt).toContain("Write each rule, agent, and hook once per coding agent");
+      expect(prompt).toContain("never collapse 3 tool files into 1 line");
+      expect(prompt).toContain("Verify 3-tool parity for every Rule, Agent, and Hook");
+      expect(prompt).toContain("accepts a tool argument (`claude|codex|antigravity`)");
+      expect(prompt).toContain("stop and ask if a symlink cannot be verified or created instead of silently copying");
+    } else {
+      expect(prompt).not.toContain("Verify 3-tool parity for every Rule, Agent, and Hook");
+      expect(prompt).not.toContain("accepts a tool argument (`claude|codex|antigravity`)");
     }
   });
 });

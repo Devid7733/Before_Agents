@@ -6,6 +6,7 @@
 // - Claude Code: code.claude.com/docs/en/{memory,skills,sub-agents,hooks}
 // - OpenAI Codex: developers.openai.com/codex/{skills,subagents,hooks}
 // - Google Antigravity: antigravity.google/docs/{rules,subagents,hooks}
+import { HANDOFF_SKILL } from "@/templates/handoff";
 import { TOKEN_EFFICIENCY_SKILL } from "@/templates/token-efficiency";
 import { TOPOLOGY_LABELS, type AgentMode, type Topology } from "./config";
 
@@ -39,7 +40,7 @@ export const AGENT_MODE_HELP: Record<AgentMode, AgentModeHelp> = {
       "Configures Claude Code, OpenAI Codex, and Google Antigravity together so you can switch agents without duplicating skills or hook scripts.",
     setup:
       "`AGENTS.md`, `CLAUDE.md` (`@AGENTS.md`), `.claude/skills` -> `../.agents/skills`, `.claude/settings.json`, `.codex/config.toml`, plus native rules, agents, and hooks per tool.",
-    note: "Skills and hook scripts live once under `.agents/`, while each tool keeps its own rules, agent definitions, and hook config.",
+    note: "`.agents/` holds shared skills, shared hook scripts, and Antigravity's native rules, agents, and hooks; Claude Code and Codex keep their own rules, agent definitions, and hook configs.",
   },
   claude: {
     overview:
@@ -129,7 +130,8 @@ export interface ArtifactTarget {
   format: string;
 }
 
-const SKILL_FORMAT = "Frontmatter `name` and `description` (when to use it), then the steps.";
+const SKILL_FORMAT =
+  "Frontmatter `name` and `description` (when to use it), followed by self-contained ordered steps, verification checks, and stopping conditions. Put always-on or path-scoped constraints and spec thresholds in Rules (citing the relevant spec or repo docs), not inside Skills.";
 
 const TARGETS: Record<HarnessTool, Record<ArtifactKind, ArtifactTarget>> = {
   claude: {
@@ -153,7 +155,7 @@ const TARGETS: Record<HarnessTool, Record<ArtifactKind, ArtifactTarget>> = {
     rule: {
       path: "<folder>/AGENTS.md",
       format:
-        "A nested `AGENTS.md` in the folder the rule governs; a repo-wide rule is one line in the root `AGENTS.md`. Not `.codex/rules/`, which holds command-approval policies.",
+        "A nested `AGENTS.md` in the folder the rule governs; a repo-wide rule is one line in the root `AGENTS.md`. Not `.codex/rules/default.rules`, which is a Codex-only Starlark execpolicy for command approvals (not Markdown rules).",
     },
     skill: { path: ".agents/skills/<name>/SKILL.md", format: SKILL_FORMAT },
     agent: {
@@ -191,6 +193,12 @@ const TARGETS: Record<HarnessTool, Record<ArtifactKind, ArtifactTarget>> = {
 const SHARED_SKILL_PATH = ".agents/skills/<name>/SKILL.md";
 const SHARED_HOOK_SCRIPT = ".agents/hooks/<name>.sh";
 
+const MULTI_AGENT_HOOK_ADAPTER_NOTE: Record<HarnessTool, string> = {
+  claude: `Pass \`claude\` to \`${SHARED_HOOK_SCRIPT}\` (\`bash "$CLAUDE_PROJECT_DIR/${SHARED_HOOK_SCRIPT}" claude\`) so it parses Claude input and blocks with exit 2 + stderr.`,
+  codex: `Pass \`codex\` to \`${SHARED_HOOK_SCRIPT}\` (\`sh "$(git rev-parse --show-toplevel)/${SHARED_HOOK_SCRIPT}" codex\`) so it parses Codex input and blocks with exit 2 + stderr.`,
+  antigravity: `Pass \`antigravity\` to \`${SHARED_HOOK_SCRIPT}\` (\`bash "$(git rev-parse --show-toplevel)/${SHARED_HOOK_SCRIPT}" antigravity\`) so it reads \`toolCall.args.Path\` and blocks via stdout JSON.`,
+};
+
 export function artifactTarget(agentMode: AgentMode, tool: HarnessTool, kind: ArtifactKind): ArtifactTarget {
   const target = TARGETS[tool][kind];
   if (agentMode !== "multi-agent") return target;
@@ -199,7 +207,13 @@ export function artifactTarget(agentMode: AgentMode, tool: HarnessTool, kind: Ar
       ? { path: SHARED_SKILL_PATH, format: `${SKILL_FORMAT} Claude Code reads it through the \`.claude/skills\` link.` }
       : { ...target, path: SHARED_SKILL_PATH };
   }
-  if (kind === "hook") return { ...target, script: SHARED_HOOK_SCRIPT };
+  if (kind === "hook") {
+    return {
+      ...target,
+      script: SHARED_HOOK_SCRIPT,
+      format: `${target.format.replaceAll("<script>", SHARED_HOOK_SCRIPT)} ${MULTI_AGENT_HOOK_ADAPTER_NOTE[tool]}`,
+    };
+  }
   return target;
 }
 
@@ -252,12 +266,15 @@ export interface BaseHarnessFile {
 export function baseHarnessFiles(agentMode: AgentMode): BaseHarnessFile[] {
   const tools = MODE_TOOLS[agentMode];
   const localIgnores = LOCAL_IGNORES[agentMode];
+  const agentsContents =
+    agentMode === "multi-agent"
+      ? "a short project summary, the verification commands from `docs/ARCHITECTURE.md`, links to the six docs, and a `## Harness` section listing one line per tool file (kind, name, and path; never its content or collapsing 3 tool files into 1 line); Codex repo-wide rules go here too, one line each under `## Rules` (path-scoped rules still use nested `<folder>/AGENTS.md`)"
+      : "a short project summary, the verification commands from `docs/ARCHITECTURE.md`, links to the six docs, and a `## Harness` section listing every inventory item's kind, name, and path (never its content)" +
+        (tools.includes("codex") ? "; Codex repo-wide rules go here too, one line each under `## Rules`" : "");
   const files: BaseHarnessFile[] = [
     {
       path: "AGENTS.md",
-      contents:
-        "a short project summary, the verification commands from `docs/ARCHITECTURE.md`, links to the six docs, and a `## Harness` section listing every inventory item's kind, name, and path (never its content)" +
-        (tools.includes("codex") ? "; Codex repo-wide rules go here too, one line each under `## Rules`" : ""),
+      contents: agentsContents,
     },
   ];
   if (tools.includes("claude")) {
@@ -272,7 +289,8 @@ export function baseHarnessFiles(agentMode: AgentMode): BaseHarnessFile[] {
   if (agentMode === "multi-agent") {
     files.push({
       path: ".claude/skills",
-      contents: "a relative link to `../.agents/skills` so Claude Code reads the shared skills (preserve existing directories and get explicit approval for any fallback)",
+      contents:
+        "a relative link to `../.agents/skills` so Claude Code reads the shared skills (`.agents/` also holds shared hook scripts and Antigravity native files; preserve existing directories and get explicit approval for any fallback)",
     });
   }
   files.push({
@@ -300,11 +318,35 @@ export function renderKindGuide(): string {
   }).join("\n");
 }
 
+export interface OwnedSkillTemplate {
+  readonly name: string;
+  readonly description: string;
+  readonly markdown: string;
+}
+
+/** Optional verbatim skill templates shipped by this app (in addition to required `spec-driven-dev`). */
+export const OWNED_OPTIONAL_SKILLS: readonly OwnedSkillTemplate[] = [
+  HANDOFF_SKILL,
+  TOKEN_EFFICIENCY_SKILL,
+];
+
+export type SkillProvenance = "owned" | "upstream";
+
+export interface UpstreamSource {
+  repo: string;
+  branch: string;
+  path: string;
+}
+
 export interface StarterCatalogItem {
   name: string;
   description: string;
   /** True when only proposed if the project's stack or scope matches; false for universal topology defaults. */
   conditional?: boolean;
+  /** Only set on skills: `owned` uses a verbatim template shipped here; `upstream` installs from a pinned or user-confirmed repo. */
+  provenance?: SkillProvenance;
+  /** Verified upstream GitHub repo, branch, and SKILL.md path for starter catalog skills. */
+  upstreamSource?: UpstreamSource;
 }
 
 export interface TopologyStarterCatalog {
@@ -352,31 +394,85 @@ const DESIGN_BRIDGE_AGENT: StarterCatalogItem = {
 };
 
 const SHARED_UNIVERSAL_SKILLS: readonly StarterCatalogItem[] = [
-  { name: "handoff", description: "writes concise session handoff notes when pausing work or passing a slice to another agent" },
-  TOKEN_EFFICIENCY_SKILL,
+  { name: HANDOFF_SKILL.name, description: "writes concise session handoff notes when pausing work or passing a slice to another agent", provenance: "owned" },
+  { ...TOKEN_EFFICIENCY_SKILL, provenance: "owned" },
 ];
 
 const BACKEND_UNIVERSAL_SKILLS: readonly StarterCatalogItem[] = [
-  { name: "tdd", description: "red-green-refactor workflow for building features and fixing bugs test-first" },
-  { name: "security-and-hardening", description: "checklist for input validation, auth/session safety, OWASP protections, secrets, and dependency triage" },
+  {
+    name: "test-driven-development",
+    description: "strict red-green-refactor workflow for building features and fixing bugs test-first",
+    provenance: "upstream",
+    upstreamSource: { repo: "obra/superpowers", branch: "main", path: "skills/test-driven-development/SKILL.md" },
+  },
+  {
+    name: "security-and-hardening",
+    description: "OWASP hardening workflow for untrusted input, auth/sessions, data storage, and dependency audits",
+    provenance: "upstream",
+    upstreamSource: { repo: "addyosmani/agent-skills", branch: "main", path: "skills/security-and-hardening/SKILL.md" },
+  },
 ];
 
 const BACKEND_CONDITIONAL_SKILLS: readonly StarterCatalogItem[] = [
-  { name: "supabase", description: "Supabase database, Auth, RLS, Edge Functions, Storage, and SSR client patterns (if using Supabase)", conditional: true },
-  { name: "better-auth-best-practices", description: "Better Auth server/client config, database adapters, sessions, and plugins (if using Better Auth)", conditional: true },
-  { name: "pytest-skill", description: "Python `pytest` fixtures, parametrize, markers, mocking, and `conftest` patterns (if using Python/`pytest`)", conditional: true },
-  { name: "context7", description: "current library and framework docs lookup when APIs need verification (if Context7 is used)", conditional: true },
+  {
+    name: "supabase",
+    description: "Supabase database, Auth, RLS, Edge Functions, Storage, and SSR client patterns (if using Supabase)",
+    conditional: true,
+    provenance: "upstream",
+    upstreamSource: { repo: "supabase/agent-skills", branch: "main", path: "skills/supabase/SKILL.md" },
+  },
+  {
+    name: "better-auth-best-practices",
+    description: "Better Auth server/client config, database adapters, sessions, and plugins (if using Better Auth)",
+    conditional: true,
+    provenance: "upstream",
+    upstreamSource: { repo: "better-auth/skills", branch: "main", path: "better-auth/best-practices/SKILL.md" },
+  },
+  {
+    name: "context7-cli",
+    description: "current library and framework docs lookup via the `ctx7` CLI (if Context7 is used)",
+    conditional: true,
+    provenance: "upstream",
+    upstreamSource: { repo: "upstash/context7", branch: "master", path: "skills/context7-cli/SKILL.md" },
+  },
 ];
 
 const FRONTEND_UNIVERSAL_SKILLS: readonly StarterCatalogItem[] = [
-  { name: "frontend-design", description: "intentional visual direction, typography, layout hierarchy, and avoiding templated UI defaults" },
-  { name: "emil-design-eng", description: "UI polish, micro-interactions, transitions, hover/press states, and component feel" },
-  { name: "web-design-guidelines", description: "UI accessibility, semantic HTML, keyboard navigation, and web UX review" },
+  {
+    name: "frontend-design",
+    description: "intentional visual direction, typography, layout hierarchy, and avoiding templated UI defaults",
+    provenance: "upstream",
+    upstreamSource: { repo: "anthropics/skills", branch: "main", path: "skills/frontend-design/SKILL.md" },
+  },
+  {
+    name: "emil-design-eng",
+    description: "UI polish, micro-interactions, transitions, hover/press states, and component feel",
+    provenance: "upstream",
+    upstreamSource: { repo: "emilkowalski/skills", branch: "main", path: "skills/emil-design-eng/SKILL.md" },
+  },
+  {
+    name: "web-design-guidelines",
+    description: "UI accessibility, semantic HTML, keyboard navigation, and web UX review",
+    provenance: "upstream",
+    upstreamSource: { repo: "vercel-labs/agent-skills", branch: "main", path: "skills/web-design-guidelines/SKILL.md" },
+  },
 ];
 
 const FRONTEND_CONDITIONAL_SKILLS: readonly StarterCatalogItem[] = [
-  { name: "playwright-skill", description: "browser E2E automation, responsive checks, screenshots, and flow verification (if using Playwright)", conditional: true },
-  { name: "diagram-design", description: "architecture, flow, state, and ER diagrams as clean HTML/SVG (if the project creates diagrams)", conditional: true },
+  {
+    name: "playwright-cli",
+    description: "browser E2E automation, responsive checks, screenshots, and flow verification (if using Playwright)",
+    conditional: true,
+    provenance: "upstream",
+    upstreamSource: { repo: "microsoft/playwright-cli", branch: "main", path: "skills/playwright-cli/SKILL.md" },
+  },
+  {
+    name: "diagram-design",
+    description: "architecture, flow, state, and ER diagrams as clean HTML/SVG (if the project creates diagrams)",
+    conditional: true,
+    provenance: "upstream",
+    upstreamSource: { repo: "cathrynlavery/diagram-design", branch: "main", path: "skills/diagram-design/SKILL.md" },
+  },
 ];
 
 /** Curated starter Agents and Skills per topology, used by GATEKEEPER_PROMPT.md. */
@@ -454,20 +550,35 @@ export const EXISTING_PROJECT_CATALOG: TopologyStarterCatalog = {
   ],
 };
 
+function catalogItemLine(item: StarterCatalogItem): string {
+  const tag =
+    item.provenance === "owned"
+      ? " *(owned verbatim template)*"
+      : item.provenance === "upstream" && item.upstreamSource
+        ? ` *(upstream: \`${item.upstreamSource.repo}@${item.upstreamSource.branch}\`, \`${item.upstreamSource.path}\`)*`
+        : item.provenance === "upstream"
+          ? " *(upstream/external)*"
+          : "";
+  return `  - ${code(item.name)}${tag} — ${item.description}`;
+}
+
 function renderCatalogGroup(label: string, items: readonly StarterCatalogItem[]): string[] {
   const universal = items.filter((item) => !item.conditional);
   const conditional = items.filter((item) => item.conditional);
   const lines = [`**Starter ${label}:**`];
   if (universal.length > 0) {
     lines.push("- **Universal defaults:**");
-    for (const item of universal) lines.push(`  - ${code(item.name)} — ${item.description}`);
+    for (const item of universal) lines.push(catalogItemLine(item));
   }
   if (conditional.length > 0) {
     lines.push("- **Optional / stack-conditional (propose only when applicable):**");
-    for (const item of conditional) lines.push(`  - ${code(item.name)} — ${item.description}`);
+    for (const item of conditional) lines.push(catalogItemLine(item));
   }
   return lines;
 }
+
+const PROVENANCE_RULES =
+  "For skills marked *(owned verbatim template)*, copy the matching template section below verbatim only when confirmed. For skills marked *(upstream: `repo@branch`, `path`)*, install the full upstream skill folder (including `references/`, `assets/`, `scripts/`, companion Markdown, and `LICENSE.txt` — never only `SKILL.md`) from that pinned source during setup after checking availability, license (note when a repo has no root `LICENSE`), and cross-tool compatibility (strip or ignore tool-specific frontmatter such as `allowed-tools` outside Claude Code; `AGENTS.md` and `spec-driven-dev` win on any conflict). For any extra unpinned upstream skill outside this catalog, require a user-confirmed official source first. Never silently install and never fake-summarize an upstream skill into a short stub — stop and ask if the source is unavailable or incompatible. Keep hard security invariants in always-on or path-scoped Rules plus the `security-auditor` Agent even when `security-and-hardening` is installed.";
 
 /** Markdown starter catalog filtered to the locked project topology. */
 export function renderStarterCatalog(topology: Topology): string {
@@ -475,7 +586,7 @@ export function renderStarterCatalog(topology: Topology): string {
   const catalog = STARTER_CATALOG[topology];
   return [
     `### Recommended Starter Catalog (${label})`,
-    `Use this ${label.toLowerCase()} catalog as starting candidates alongside anything else the specs justify. Include **Universal defaults** when proposing Agents and Skills, and propose **Optional / stack-conditional** items only when the project's stack or scope matches them. Never add any catalog item silently: confirm or drop each one with me by number (or as a delegated group under rule 4), cite its source doc section (or confirmed workflow), and list skipped candidates under "Considered, not needed". When writing each confirmed item, make its file self-contained in the target format above (inline needed checklists or steps instead of referencing external helper files, and omit another coding agent's tool or model fields).`,
+    `Use this ${label.toLowerCase()} catalog as starting candidates alongside anything else the specs justify. Include **Universal defaults** when proposing Agents and Skills, and propose **Optional / stack-conditional** items only when the project's stack or scope matches them. Never add any catalog item silently: confirm or drop each one with me by number (or as a delegated group under rule 4), cite its source doc section (or confirmed workflow), and list skipped candidates under "Considered, not needed". ${PROVENANCE_RULES} When writing each confirmed project-authored item, make its file self-contained in the target format above (inline needed checklists or steps instead of referencing external helper files, keep constraints and spec thresholds in Rules rather than Skills, and omit another coding agent's tool or model fields).`,
     "",
     ...renderCatalogGroup("Agents", catalog.agents),
     "",
@@ -487,7 +598,7 @@ export function renderStarterCatalog(topology: Topology): string {
 export function renderExistingProjectCatalog(): string {
   return [
     "### Recommended Default & Candidate Agents and Skills",
-    "Use these topology-agnostic defaults alongside repository-specific rules, hooks, and any other items the codebase justifies. Propose **Universal defaults** unless equivalent coverage already exists in the repository, and propose **Optional / stack-conditional** items only when the detected structure or stack matches them. Never add any candidate silently: present each candidate (or delegated group) with its evidence and let me accept, revise, or decline it. When writing each confirmed item, make its file self-contained in the target format above (inline needed checklists or steps instead of referencing external helper files, and omit another coding agent's tool or model fields).",
+    `Use these topology-agnostic defaults alongside repository-specific rules, hooks, and any other items the codebase justifies. Propose **Universal defaults** unless equivalent coverage already exists in the repository, and propose **Optional / stack-conditional** items only when the detected structure or stack matches them. Never add any candidate silently: present each candidate (or delegated group) with its evidence and let me accept, revise, or decline it. ${PROVENANCE_RULES} When writing each confirmed project-authored item, make its file self-contained in the target format above (inline needed checklists or steps instead of referencing external helper files, keep constraints and spec thresholds in Rules rather than Skills, and omit another coding agent's tool or model fields).`,
     "",
     ...renderCatalogGroup("Agents", EXISTING_PROJECT_CATALOG.agents),
     "",

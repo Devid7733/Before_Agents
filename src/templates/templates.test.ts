@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AGENT_MODES, TOPOLOGIES, type AgentMode, type Topology } from "@/lib/config";
+import { BLOCK_ENV_READ_RULE, blockEnvReadScriptPath } from "./block-env-read";
 import { WORKFLOW_FILES } from "./spec-driven-dev";
 import { HARNESS_FILES, repoTreePaths } from "./harness";
 import { buildTemplates, DEFAULT_TEMPLATE_ID, normalizeTemplateId, TEMPLATE_IDS } from "./index";
@@ -37,7 +38,7 @@ describe("buildTemplates — contract", () => {
     for (const item of buildTemplates({ topology, agentMode })) {
       expect(item.content, item.id).toMatch(/^# /);
       expect(item.content.endsWith("\n") && !item.content.endsWith("\n\n"), item.id).toBe(true);
-      expect(item.content, item.id).not.toMatch(/\bundefined\b|\bnull\b|\[object Object\]|(?<!`)\bfalse\b(?!`)/);
+      expect(item.content.replace(/```sh\n[\s\S]*?\n```/g, ""), item.id).not.toMatch(/\bundefined\b|\bnull\b|\[object Object\]|(?<!`)\bfalse\b(?!`)/);
     }
   });
 
@@ -147,7 +148,9 @@ describe("harness inventory", () => {
       expect(setup).toContain(heading);
     }
     expect(setup).toContain("| `handoff` | Pausing work or passing a slice to another agent | Default (remove if not wanted) |");
+    expect(setup).toContain("| `block-env-read` | `PreToolUse` (blocks `.env`/`.env.*`; allows example/sample/template/dist) | Required · §7 |");
     expect(setup).toContain("## 5. Where Each Item Goes");
+    expect(setup).toContain("## 7. block-env-read");
     expect(setup).toContain("never merge items into `AGENTS.md`");
   });
 
@@ -193,7 +196,7 @@ describe("snapshots", () => {
   });
 });
 
-it.each(ALL_COMBOS)("indexes one required skill with three assets for %s + %s", (topology, agentMode) => {
+it.each(ALL_COMBOS)("indexes one required skill and block-env-read hook for %s + %s", (topology, agentMode) => {
   const root = agentMode === "claude" ? ".claude" : ".agents";
   const folder = root + "/skills/spec-driven-dev/";
   const setup = get(topology, agentMode, "agents-setup");
@@ -206,11 +209,20 @@ it.each(ALL_COMBOS)("indexes one required skill with three assets for %s + %s", 
     expect(repoTreePaths(topology, agentMode)).toContain(folder + file);
     expect(setup).toContain(folder + file);
   }
+  const hookScript = blockEnvReadScriptPath(agentMode);
+  expect(repoTreePaths(topology, agentMode)).toContain(hookScript);
+  expect(setup.match(/^\| `block-env-read` \|/gm)).toHaveLength(1);
+  expect(setup).toContain("Required · §7");
+  expect(setup).toContain("## 7. block-env-read");
+  expect(setup).toContain(hookScript);
   expect(agents).toContain("Use `spec-driven-dev` for every change after setup. Require explicit approval before implementation.");
+  expect(agents).toContain(BLOCK_ENV_READ_RULE);
   expect(agents.split("## Harness")[1]).toContain(folder + "SKILL.md");
+  expect(agents.split("## Harness")[1]).toContain(hookScript);
   expect(agents).not.toContain("name: spec-driven-dev");
   expect(start).toContain("without the outer fences");
   expect(start).toContain("verify all four bodies and relative links");
+  expect(start).toContain("block-env-read");
   expect(start).not.toContain("## Step 7");
 });
 
@@ -223,4 +235,21 @@ it("keeps the entry point linked to all three fillable assets", () => {
   expect(WORKFLOW_FILES["assets/spec.md"]).toContain("<change>");
   expect(WORKFLOW_FILES["assets/plan.md"]).toContain("<test>");
   expect(WORKFLOW_FILES["assets/tasks.md"]).toContain("<evidence>");
+});
+
+describe("multi-agent parity and verbatim workflow rules", () => {
+  it("enforces verbatim workflow rule, adapter note, per-tool index, and parity checks in templates", () => {
+    const multiStart = get("monorepo", "multi-agent", "start");
+    expect(multiStart).toContain("verbatim (do not paraphrase)");
+    expect(multiStart).toContain("skills and hook scripts (taking `claude|codex|antigravity`) are shared");
+    expect(multiStart).toContain("never collapse 3 tool files into 1 line");
+    expect(multiStart).toContain("Verify 3-tool parity for every Rule, Agent, and Hook");
+    expect(get("monorepo", "multi-agent", "agents")).toContain("never collapse 3 tool files into 1 line");
+    expect(get("monorepo", "multi-agent", "agents-setup")).toContain("Keep constraints and spec thresholds in Rules");
+    expect(get("monorepo", "multi-agent", "agents-setup")).toContain("across all three tools for rules, agents, and hooks");
+
+    const claudeStart = get("monorepo", "claude", "start");
+    expect(claudeStart).not.toContain("Verify 3-tool parity");
+    expect(claudeStart).not.toContain("claude|codex|antigravity");
+  });
 });

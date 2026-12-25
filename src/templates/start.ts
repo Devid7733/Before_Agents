@@ -2,6 +2,7 @@ import { TOPOLOGY_LABELS } from "@/lib/config";
 import { ARTIFACT_KIND_INFO, ARTIFACT_KINDS, renderTargetFormats, renderTargetTable } from "@/lib/harness-targets";
 import { AGENT_NAMES, HARNESS_FILES, LOCAL_IGNORES, MACHINE_STEPS, TOPOLOGY_DIRS } from "./harness";
 import { code, joinNames, md } from "./md";
+import { BLOCK_ENV_READ_RULE, blockEnvReadScriptPath } from "./block-env-read";
 import { WORKFLOW_RULE, workflowEntry } from "./spec-driven-dev";
 import type { TemplateOptions } from "./types";
 
@@ -28,7 +29,7 @@ export function buildStartTemplate({ topology, agentMode }: TemplateOptions): st
     "## Step 1: Read Specs & Harness Blueprint",
     "- Read `docs/AGENTS_SETUP.md` and `docs/ARCHITECTURE.md` first, then review `docs/PRD.md`, `docs/FLOWS.md`, `docs/SCHEMA.md`, and `docs/PLAN.md`.",
     "- Note the locked tech stack, folder conventions, and verification commands defined in `docs/ARCHITECTURE.md`.",
-    "- Before writing, check the required skill row and four sources in `docs/AGENTS_SETUP.md` §6. Stop and report any missing source, conflict or unsafe path. Preserve existing files and directories.",
+    "- Before writing, check the required skill row and four sources in `docs/AGENTS_SETUP.md` §6, plus the required `block-env-read` hook row and package in §7. Stop and report any missing source, conflict or unsafe path. Preserve existing files and directories.",
     "",
     "## Step 2: Set Up the Base Harness",
     "Using `docs/AGENTS_SETUP.md`:",
@@ -58,12 +59,15 @@ export function buildStartTemplate({ topology, agentMode }: TemplateOptions): st
     "",
     "- Write each item's content from its cited spec section, not generic boilerplate.",
     "- Copy all four §6 bodies verbatim to their labelled paths without the outer fences. Keep placeholders intact.",
-    `- Add this rule to the boundaries in \`AGENTS.md\` — ${WORKFLOW_RULE}`,
+    `- Add this rule verbatim (do not paraphrase) to the boundaries in \`AGENTS.md\` — ${WORKFLOW_RULE}`,
+    `- Copy the §7 \`block-env-read\` script verbatim to ${code(blockEnvReadScriptPath(agentMode))} without the outer fence, merge its \`PreToolUse\` entry into each tool config, and add this rule verbatim (do not paraphrase) to the boundaries in \`AGENTS.md\` — ${BLOCK_ENV_READ_RULE}`,
     `- For this skill, index only ${code(workflowEntry(agentMode))}.`,
     "- For hooks, add the event entry to the config file and put the command in its own script; keep commands fast and non-interactive.",
     multiTool &&
-      "- Write each rule, agent, and hook once per coding agent, using that agent's own tool and matcher names; skills are shared.",
-    "- Add one line per item to the `## Harness` index in `AGENTS.md` (kind, name, path).",
+      "- Write each rule, agent, and hook once per coding agent, using that agent's own tool and matcher names; skills and hook scripts (taking `claude|codex|antigravity`) are shared.",
+    multiTool
+      ? "- Add one line per tool file to the `## Harness` index in `AGENTS.md` (kind, name, path; never collapse 3 tool files into 1 line)."
+      : "- Add one line per item to the `## Harness` index in `AGENTS.md` (kind, name, path).",
     "- Do NOT create empty folders or placeholder files for kinds with no items.",
     "",
     `## Step 5: Scaffold the ${topologyLabel} Project Skeleton`,
@@ -74,7 +78,10 @@ export function buildStartTemplate({ topology, agentMode }: TemplateOptions): st
     "## Step 6: Run Sanity Checks & Pause for Review",
     `- Run the baseline verification commands from \`docs/ARCHITECTURE.md\`${hasSkillsLink ? " and verify `.claude/skills` linking/syncing" : ""}.`,
     "- Validate every harness file: JSON and TOML parse, frontmatter has the required fields, each path matches §5 of `docs/AGENTS_SETUP.md`, and each hook script runs once by hand without error.",
-    "- For `spec-driven-dev`, verify all four bodies and relative links against §6. Check the rule and single index entry.",
+    multiTool &&
+      "- Verify 3-tool parity for every Rule, Agent, and Hook (no Claude-only output, no path-scoped Rule flattened into root `AGENTS.md`).",
+    "- For `spec-driven-dev`, verify all four bodies and relative links against §6. Check the verbatim rule and single index entry.",
+    "- For `block-env-read`, verify against §7 that `.env` is blocked and `.env.example` is allowed from both the project root and a subfolder.",
     machineSteps.length > 0
       ? `- Note any one-time machine-level steps outside the repo: ${machineSteps.join("; ")}.`
       : "- Note any one-time machine-level steps outside the repo.",

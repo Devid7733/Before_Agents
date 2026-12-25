@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BLOCK_ENV_READ_RULE, CODEX_ENV_GUARD_LIMIT } from "@/templates/block-env-read";
 import { WORKFLOW_FILES, WORKFLOW_RULE } from "@/templates/spec-driven-dev";
 import { AGENT_MODES, PASTE_TARGETS, TOPOLOGIES } from "./config";
 import { buildGatekeeperPrompt, NOTES_ARE_CONTEXT } from "./gatekeeper-prompt";
@@ -13,6 +14,9 @@ describe.each(AGENT_MODES)("Existing project / %s", (agentMode) => {
       Object.entries(WORKFLOW_FILES).map(([file, body]) => [root + "/skills/spec-driven-dev/" + file, body]),
     );
     expect(prompt).toContain(WORKFLOW_RULE);
+    expect(prompt).toContain("### Required `.env` read guard hook");
+    expect(prompt).toContain(BLOCK_ENV_READ_RULE);
+    expect(prompt).toContain("blocks `.env` while allowing `.env.example`");
     expect(prompt).toContain("For each selected tool");
     expect(prompt).toContain("A matching name is insufficient");
     expect(prompt).toContain("reuse its local name, path and records");
@@ -49,19 +53,37 @@ describe.each(AGENT_MODES)("Existing project / %s", (agentMode) => {
     expect(prompt).toContain(renderExistingProjectCatalog());
     for (const { path } of baseHarnessFiles(agentMode)) expect(prompt).toContain(path);
 
-    const skillPath =
-      agentMode === "claude"
-        ? ".claude/skills/token-efficiency/SKILL.md"
-        : ".agents/skills/token-efficiency/SKILL.md";
-    expect(prompt).toContain("Only if `token-efficiency` is missing or not equivalently covered and I confirm it");
-    expect(prompt).toContain(`\`${skillPath}\``);
-    expect(prompt).toContain("~~~markdown\n---\nname: token-efficiency\n");
-    expect(prompt.match(/^name: token-efficiency$/gm)).toHaveLength(1);
+    for (const skillName of ["handoff", "token-efficiency"]) {
+      const skillPath =
+        agentMode === "claude"
+          ? `.claude/skills/${skillName}/SKILL.md`
+          : `.agents/skills/${skillName}/SKILL.md`;
+      expect(prompt).toContain(`Only if \`${skillName}\` is missing or not equivalently covered and I confirm it`);
+      expect(prompt).toContain(`\`${skillPath}\``);
+      expect(prompt).toContain(`~~~markdown\n---\nname: ${skillName}\n`);
+      expect(prompt.match(new RegExp(`^name: ${skillName}$`, "gm"))).toHaveLength(1);
+    }
+    expect(prompt).not.toContain("### tdd Skill Template");
+
+    expect(prompt).toContain("never flatten path-scoped Rules into root `AGENTS.md`");
+    expect(prompt).toContain("never duplicated inside Skills");
+    expect(prompt).toContain("install the full upstream skill folder (never only `SKILL.md`) from its pinned `repo@branch` and `path`");
+    expect(prompt).toContain("for extra unpinned upstream skills, require a user-confirmed official source first");
+    expect(prompt).toContain("stdout JSON for Antigravity");
+
+    if (agentMode === "codex" || agentMode === "multi-agent") {
+      expect(prompt).toContain(CODEX_ENV_GUARD_LIMIT);
+    } else {
+      expect(prompt).not.toContain(CODEX_ENV_GUARD_LIMIT);
+    }
 
     if (agentMode === "multi-agent") {
       expect(prompt).toContain("Never replace an existing directory");
       expect(prompt).toContain("approved fallback path if `.claude/skills` is already a separate directory");
+      expect(prompt).toContain("accepts a tool argument (`claude|codex|antigravity`)");
+      expect(prompt).toContain("never collapsing 3 tool files into 1 line");
     } else {
+      expect(prompt).not.toContain("accepts a tool argument (`claude|codex|antigravity`)");
       if (agentMode !== "claude") expect(prompt).not.toMatch(/\.claude\/|CLAUDE\.md/);
       if (agentMode !== "codex") expect(prompt).not.toContain(".codex/");
       if (agentMode !== "antigravity") expect(prompt).not.toContain(".agents/rules/");
@@ -85,7 +107,17 @@ describe("Existing project review", () => {
     for (const name of ["code-reviewer", "debugger", "security-auditor", "test-automator", "handoff", "token-efficiency"]) {
       expect(prompt).toContain(`\`${name}\``);
     }
-    for (const conditional of ["fullstack-developer", "frontend-developer", "backend-developer", "tdd", "frontend-design", "supabase"]) {
+    for (const conditional of [
+      "fullstack-developer",
+      "frontend-developer",
+      "backend-developer",
+      "test-driven-development",
+      "security-and-hardening",
+      "frontend-design",
+      "supabase",
+      "playwright-cli",
+      "context7-cli",
+    ]) {
       expect(prompt).toContain(`\`${conditional}\``);
     }
     expect(prompt).toContain("unless equivalent coverage already exists in the repository");

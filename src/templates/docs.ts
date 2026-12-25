@@ -11,6 +11,7 @@ import {
 import { renderTree } from "@/lib/tree";
 import { DEFAULT_SKILL, HARNESS_FILES, repoTreePaths } from "./harness";
 import { code, fence, md, type Line } from "./md";
+import { renderBlockEnvReadPackage } from "./block-env-read";
 import { renderWorkflowPackage } from "./spec-driven-dev";
 import type { TemplateOptions } from "./types";
 
@@ -131,6 +132,7 @@ function inventoryTable(kind: ArtifactKind, index: number): Line[] {
     "|---|---|---|",
     kind === "skill" && "| `spec-driven-dev` | Every change after setup | Required · §6 |",
     kind === "skill" && `| ${code(DEFAULT_SKILL.name)} | ${DEFAULT_SKILL.whenToUse} | Default (remove if not wanted) |`,
+    kind === "hook" && "| `block-env-read` | `PreToolUse` (blocks `.env`/`.env.*`; allows example/sample/template/dist) | Required · §7 |",
     `| _TODO_ | _TODO_ | ${TODO_SOURCE} |`,
     "",
   ];
@@ -138,6 +140,7 @@ function inventoryTable(kind: ArtifactKind, index: number): Line[] {
 
 export function buildAgentsSetupTemplate(options: TemplateOptions): string {
   const harness = HARNESS_FILES[options.agentMode];
+  const isMultiAgent = options.agentMode === "multi-agent";
   return md(
     "# Agent & Harness Setup Blueprint (`docs/AGENTS_SETUP.md`)",
     "",
@@ -154,7 +157,9 @@ export function buildAgentsSetupTemplate(options: TemplateOptions): string {
     ...harness.map((f) => `- ${code(f.linkTo ? `${f.path} -> ${f.linkTo}` : f.path)} — ${f.description}`),
     "",
     "## 4. Harness Inventory",
-    "Every rule, skill, agent, and hook this project needs, derived from the specs. Each row has a native entry point (§5); never merge items into `AGENTS.md`. Every row cites the doc section that justifies it.",
+    isMultiAgent
+      ? "Every rule, skill, agent, and hook this project needs, derived from the specs. Each row has a native entry point (§5) across all three tools for rules, agents, and hooks; skills and hook scripts are shared under `.agents/`. Keep constraints and spec thresholds in Rules citing `docs/*.md`, never inside Skills, and never merge items into `AGENTS.md`. Every row cites the doc section that justifies it."
+      : "Every rule, skill, agent, and hook this project needs, derived from the specs. Each row has a native entry point (§5); keep constraints and spec thresholds in Rules citing `docs/*.md`, never inside Skills, and never merge items into `AGENTS.md`. Every row cites the doc section that justifies it.",
     "",
     ...ARTIFACT_KINDS.flatMap(inventoryTable),
     `### 4.${ARTIFACT_KINDS.length + 1} Considered, Not Needed`,
@@ -172,5 +177,10 @@ export function buildAgentsSetupTemplate(options: TemplateOptions): string {
     "Confirm this required package and its source explicitly before READY. Keep placeholders intact until drafting real work. Load assets only as needed.",
     "",
     renderWorkflowPackage(options.agentMode),
+    "",
+    "## 7. block-env-read",
+    "Confirm this required hook package and its wiring before READY.",
+    "",
+    renderBlockEnvReadPackage(options.agentMode),
   );
 }

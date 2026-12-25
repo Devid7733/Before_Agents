@@ -5,6 +5,7 @@
 import type { AgentMode, Topology } from "@/lib/config";
 import { GATEKEEPER_TARGET_FILES } from "@/lib/gatekeeper-prompt";
 import { itemPath, LOCAL_IGNORES, MODE_TOOLS } from "@/lib/harness-targets";
+import { blockEnvReadScriptPath } from "./block-env-read";
 import { workflowPackage } from "./spec-driven-dev";
 
 export interface HarnessFile {
@@ -104,6 +105,7 @@ export function repoTreePaths(topology: Topology, agentMode: AgentMode): string[
   const nestedHarness = [
     defaultSkillPath(agentMode),
     ...workflowPackage(agentMode).map(({ path }) => path),
+    blockEnvReadScriptPath(agentMode),
     ...harness.filter((f) => f.path.includes("/")).map((f) => (f.linkTo ? `${f.path} -> ${f.linkTo}` : f.path)),
   ];
 
